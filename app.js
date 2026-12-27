@@ -137,8 +137,8 @@ function lineChart(el,pts,o={}){
     const sx=x=>ml+(W-ml-mr)*(x-x0)/(x1-x0),sy=y=>H-mb-(H-mt-mb)*(y-y0)/(y1-y0);
     let g="";const st=(y1-y0)/3;for(let i=0;i<=3;i++){const v=y0+st*i,y=sy(v);g+=`<line class="gl" x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}"/><text class="tx" x="${ml-6}" y="${y+4}" text-anchor="end">${esc((o.fmt||(v=>fmt(v,1)))(v))}</text>`}
     const nt=Math.min(4,pts.length);for(let i=0;i<nt;i++){const x=x0+(x1-x0)*(nt===1?.5:i/(nt-1));g+=`<text class="tx" x="${sx(x)}" y="${H-5}" text-anchor="${i===0&&nt>1?"start":i===nt-1&&nt>1?"end":"middle"}">${new Date(x).toLocaleDateString((window.NF_LOC||"th-TH"),{day:"numeric",month:"short"})}</text>`}
-    if(o.band){const a=sy(o.band[1]),b=sy(o.band[0]);g+=`<rect x="${ml}" y="${a}" width="${W-ml-mr}" height="${b-a}" fill="rgba(212,242,58,.08)"/><text class="tx" x="${W-mr-4}" y="${a+12}" text-anchor="end" style="fill:#D4F23A">เป้าหมาย</text>`}
-    const c=o.color||"#D4F23A",d=pts.map((p,i)=>(i?"L":"M")+sx(p.x).toFixed(1)+","+sy(p.y).toFixed(1)).join("");
+    if(o.band){const a=sy(o.band[1]),b=sy(o.band[0]);g+=`<rect x="${ml}" y="${a}" width="${W-ml-mr}" height="${b-a}" fill="rgba(108,203,69,.1)"/><text class="tx" x="${W-mr-4}" y="${a+12}" text-anchor="end" style="fill:#3B8F1C">เป้าหมาย</text>`}
+    const c=o.color||"#4FAE2E",d=pts.map((p,i)=>(i?"L":"M")+sx(p.x).toFixed(1)+","+sy(p.y).toFixed(1)).join("");
     const area=`M${sx(pts[0].x)},${H-mb}`+d.replace(/^M/,"L")+`L${sx(pts[pts.length-1].x)},${H-mb}Z`;
     const last=pts[pts.length-1];
     el.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}<path d="${area}" fill="${c}" opacity=".12"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="${pts.length>40?0:3}" fill="${c}"/>`).join("")}<circle cx="${sx(last.x)}" cy="${sy(last.y)}" r="4.5" fill="${c}" stroke="#171A22" stroke-width="2"/><line class="xh" x1="0" x2="0" y1="${mt}" y2="${H-mb}" stroke="#ECEFF5" stroke-opacity=".4" visibility="hidden"/></svg><div class="tip" hidden></div>`;
@@ -156,7 +156,7 @@ function barChart(el,bars,o={}){
     if(!bars.some(b=>b.v>0)&&!o.showEmpty){el.innerHTML=`<div class="empty sm">${esc(o.empty||"ยังไม่มีข้อมูล")}</div>`;return}
     const mx=Math.max(o.min||0,o.target||0,...bars.map(b=>b.v))*1.1||1,bw=(W-ml-mr)/bars.length,sy=v=>H-mb-(H-mt-mb)*v/mx;
     let g="";for(let i=0;i<=3;i++){const v=mx*i/3,y=sy(v);g+=`<line class="gl" x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}"/><text class="tx" x="${ml-6}" y="${y+4}" text-anchor="end">${esc((o.fmt||(v=>fmt(v)))(v))}</text>`}
-    bars.forEach((b,i)=>{const x=ml+i*bw+bw*.18,w=bw*.64,y=sy(b.v);const col=o.colorOf?o.colorOf(b):"#D4F23A";
+    bars.forEach((b,i)=>{const x=ml+i*bw+bw*.18,w=bw*.64,y=sy(b.v);const col=o.colorOf?o.colorOf(b):"#6CCB45";
       g+=`<rect x="${x}" y="${y}" width="${w}" height="${Math.max(0,H-mb-y)}" rx="${Math.min(6,w/2)}" fill="${col}"><title>${esc(b.label)}: ${esc((o.fmt||(v=>fmt(v)))(b.v))}${o.unit?" "+o.unit:""}</title></rect>`;
       const every=Math.max(1,Math.ceil(bars.length/Math.max(1,(W-ml-mr)/34)));if(i%every===0)g+=`<text class="tx" x="${x+w/2}" y="${H-5}" text-anchor="middle">${esc(b.label)}</text>`});
     if(o.target){const y=sy(o.target);g+=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" stroke="#F5A524" stroke-dasharray="4 4"/><text class="tx" x="${W-mr}" y="${y-4}" text-anchor="end" style="fill:#F5A524">เป้า ${esc((o.fmt||(v=>fmt(v)))(o.target))}</text>`}
@@ -177,7 +177,7 @@ const View3D={player:null,canvas:null,state:null,
     if(!window.TF3D){ld.textContent="แสดงหุ่น 3 มิติไม่ได้ในเครื่องนี้";return}
     const sex=lget("nf.3dsex",prof().sex==="f"?"female":"male");this.state={id,sex,speed:1};
     const mark=()=>{$$("[data-sx]",box).forEach(b=>b.classList.toggle("pri",b.dataset.sx===this.state.sex))};mark();
-    try{this.player=new TF3D.ExercisePlayer(canvas,{data:"data",background:null,accent:0xD4F23A})}catch(e){ld.textContent="เบราว์เซอร์นี้ไม่รองรับ WebGL จึงแสดงหุ่น 3 มิติไม่ได้";return}
+    try{this.player=new TF3D.ExercisePlayer(canvas,{data:"data",background:null,accent:0x5DBB3A})}catch(e){ld.textContent="เบราว์เซอร์นี้ไม่รองรับ WebGL จึงแสดงหุ่น 3 มิติไม่ได้";return}
     const mo=(NF.MALE_ONLY||[]).includes(id);if(mo){$$("[data-sx=female]",box).forEach(b=>{b.disabled=true;b.title="ท่านี้มีเฉพาะหุ่นชาย"});$$("[data-sx]",box).forEach(b=>b.classList.toggle("pri",b.dataset.sx==="male"))}
     const load=async()=>{ld.hidden=false;ld.textContent="กำลังโหลดหุ่น 3 มิติ…";try{await this.player.load(id,mo?"male":this.state.sex,c.m.map(m=>m[1]));ld.hidden=true;this.player.speed=this.state.speed}catch(e){ld.textContent="โหลดหุ่นไม่สำเร็จ ลองเปิดใหม่"}};
     await load();
@@ -196,10 +196,10 @@ function exDetail(id,inDlg){const e=NF.EX[id],c=NF.CAT[id];return `<div class="s
   <div class="sm"><b>ผิดบ่อย:</b> ${c.x.map(x=>esc(NF.ERR[x[2]]||x[2])).join(" · ")}</div></div>`}
 
 /* ---------- routing ---------- */
-const IC={home:"M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z",dumb:"M2 12h2M20 12h2M6 7v10M18 7v10M4 9v6M20 9v6M6 12h12",plus:"M12 5v14M5 12h14",apple:"M12 7c-1-2-3-3-5-2-3 1-4 5-2 9 1 3 3 5 5 5 1 0 1-.5 2-.5s1 .5 2 .5c2 0 4-2 5-5 2-4 1-8-2-9-2-1-4 0-5 2zM12 7c0-2 1-4 3-4",user:"M12 4a4 4 0 110 8 4 4 0 010-8zM4 21c0-4 4-6 8-6s8 2 8 6",run:"M13 4a2 2 0 110 4 2 2 0 010-4zM7 21l3-6 3 2v4M10 15l1-5 4 2 3 1M8 11l3-1",chart:"M4 20V10M10 20V4M16 20v-7M22 20H2",fire:"M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z",bell:"M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4",clock:"M12 3a9 9 0 110 18 9 9 0 010-18zM12 7v5l3 2",check:"M5 12l5 5 9-10",playT:"M8 5l11 7-11 7z",bed:"M3 18V7M3 13h18v5M21 13a3 3 0 00-3-3h-7v3M7 10.5a1.5 1.5 0 110 .01",scale:"M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM8 9a4 4 0 018 0z"};
+const IC={caret:"M9 6l6 6-6 6",prog:"M4 19h16M7 15l3-4 3 2 5-7",home:"M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z",dumb:"M2 12h2M20 12h2M6 7v10M18 7v10M4 9v6M20 9v6M6 12h12",plus:"M12 5v14M5 12h14",apple:"M12 7c-1-2-3-3-5-2-3 1-4 5-2 9 1 3 3 5 5 5 1 0 1-.5 2-.5s1 .5 2 .5c2 0 4-2 5-5 2-4 1-8-2-9-2-1-4 0-5 2zM12 7c0-2 1-4 3-4",user:"M12 4a4 4 0 110 8 4 4 0 010-8zM4 21c0-4 4-6 8-6s8 2 8 6",run:"M13 4a2 2 0 110 4 2 2 0 010-4zM7 21l3-6 3 2v4M10 15l1-5 4 2 3 1M8 11l3-1",chart:"M4 20V10M10 20V4M16 20v-7M22 20H2",fire:"M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z",bell:"M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4",clock:"M12 3a9 9 0 110 18 9 9 0 010-18zM12 7v5l3 2",check:"M5 12l5 5 9-10",playT:"M8 5l11 7-11 7z",bed:"M3 18V7M3 13h18v5M21 13a3 3 0 00-3-3h-7v3M7 10.5a1.5 1.5 0 110 .01",scale:"M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM8 9a4 4 0 018 0z"};
 const svgI=(k,w=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
-const NAV=[["dashboard","หน้าหลัก","home"],["workout","ฝึก","dumb"],["+","",""],["nutrition","อาหาร","apple"],["more","โปรไฟล์","user"]];
-const SUBS={nutrition:[["nutrition","โภชนาการวันนี้"],["meals","แผนอาหาร 7 วัน"],["foods","ฐานข้อมูลอาหาร"]],workout:[["workout","ตารางฝึก"],["library","คลังท่า"],["history","ประวัติการฝึก"]],more:[["body","ร่างกาย"],["analytics","ความคืบหน้า"],["coach","โค้ช AI"],["settings","โปรไฟล์และตั้งค่า"]]};
+const NAV=[["dashboard","หน้าหลัก","home"],["workout","ฝึก","dumb"],["analytics","ความคืบหน้า","prog"],["nutrition","อาหาร","apple"],["more","โปรไฟล์","user"]];
+const SUBS={nutrition:[["nutrition","โภชนาการวันนี้"],["meals","แผนอาหาร 7 วัน"],["foods","ฐานข้อมูลอาหาร"]],workout:[["workout","ตารางฝึก"],["library","คลังท่า"],["history","ประวัติการฝึก"]],more:[["body","ร่างกาย"],["coach","โค้ช AI"],["settings","โปรไฟล์และตั้งค่า"]]};
 const SIDE=[["dashboard","Dashboard"],["body","Body Tracker"],["nutrition","Nutrition"],["meals","Meal Planner"],["foods","Food Database"],["workout","Workout"],["library","Exercise Library"],["history","Workout History"],["analytics","Analytics"],["coach","AI Coach"],["settings","Settings"]];
 const parentOf=r=>Object.keys(SUBS).find(k=>SUBS[k].some(s=>s[0]===r))||r;
 const ROUTES=new Set(SIDE.map(s=>s[0]));
@@ -207,7 +207,6 @@ let route="dashboard";
 function drawNav(){
   const lb=$("#langBtn");if(lb){lb.textContent=window.NF_LANG==="en"?"ไทย":"EN";lb.setAttribute("aria-label",window.NF_LANG==="en"?"เปลี่ยนเป็นภาษาไทย":"Switch to English");lb.onclick=()=>window.setLang&&setLang(window.NF_LANG==="en"?"th":"en")}
   $("#bnav").innerHTML=NAV.map(([k,l,i])=>k==="+"?`<button class="plus" id="qAdd" type="button" aria-label="บันทึกด่วน">${svgI("plus",2.6)}</button>`:`<a href="#${k==="more"?"body":k}" ${parentOf(route)===k?'aria-current="page"':""}>${svgI(i)}${l}</a>`).join("");
-  $("#qAdd").onclick=()=>openDlg("บันทึกด่วน",`<div class="qadd"><a href="#nutrition">${svgI("apple")}บันทึกอาหาร</a><a href="#body">${svgI("scale")}บันทึกน้ำหนักและสัดส่วน</a><a href="#workout">${svgI("dumb")}เริ่มฝึกวันนี้</a></div>`,d=>{$$("a",d).forEach(x=>x.addEventListener("click",()=>closeDlg()))});
   $("#side").innerHTML=`<div class="brand"><i>NF</i>NINJA FIT</div>`+SIDE.map(([k,l])=>`<a href="#${k}" ${route===k?'aria-current="page"':""}>${l}</a>`).join("");
 }
 function subnav(){const p=parentOf(route),s=SUBS[p];return s?`<nav class="sub">${s.map(([k,l])=>`<a href="#${k}" ${route===k?'aria-current="page"':""}>${l}</a>`).join("")}</nav>`:""}
@@ -247,7 +246,7 @@ function eqPicker(orig){const cur=exOf(orig);
 /* ---------- mockup helpers ---------- */
 const Hero3D={player:null,
   async mount(box,id){const cv=$("canvas",box),ld=$(".ld",box);if(!window.TF3D){ld.textContent="แสดงหุ่น 3 มิติไม่ได้ในเครื่องนี้";return}
-    try{this.player=new TF3D.ExercisePlayer(cv,{data:"data",background:null,accent:0xD4F23A})}catch(e){ld.textContent="เบราว์เซอร์นี้ไม่รองรับ WebGL";return}
+    try{this.player=new TF3D.ExercisePlayer(cv,{data:"data",background:null,accent:0x5DBB3A})}catch(e){ld.textContent="เบราว์เซอร์นี้ไม่รองรับ WebGL";return}
     const p=this.player;try{await p.load(id,(NF.MALE_ONLY||[]).includes(id)?"male":lget("nf.3dsex",prof().sex==="f"?"female":"male"),NF.CAT[id].m.map(m=>m[1]));if(this.player===p)ld.hidden=true}catch(e){ld.textContent="โหลดหุ่นไม่สำเร็จ"}},
   stop(){if(this.player){try{this.player.dispose()}catch(e){}this.player=null}}};
 const trainedDates=()=>new Set(workoutList().filter(w=>w.completed).map(w=>w.date));
@@ -263,7 +262,7 @@ const kcalEst=(sec,kg)=>Math.round(5*kg*(sec/3600));
 const progMuscles=pr=>[...new Set(pr.ex.map(([id])=>NF.CAT[exOf(id)].m[0][0]))].slice(0,3).map(m=>NF.MUS[m]||m);
 const MG={Chest:"อก",Lats:"หลัง","Upper Back":"หลัง","Lower Back":"หลัง",Traps:"หลัง","Rear Delts":"ไหล่",Quads:"ขา",Glutes:"ขา",Hamstrings:"ขา",Calves:"ขา",Adductors:"ขา","Hip Flexors":"ขา","Front Delts":"ไหล่","Side Delts":"ไหล่",Biceps:"แขน",Triceps:"แขน",Forearms:"แขน",Core:"แกนกลาง",Obliques:"แกนกลาง"};
 function donutSVG(parts){const C=2*Math.PI*40;let off=0;const tot=parts.reduce((a,p)=>a+p.v,0)||1;
-  return `<svg viewBox="0 0 100 100" role="img" aria-label="สัดส่วนกล้ามเนื้อที่ฝึก"><circle cx="50" cy="50" r="40" fill="none" stroke="#2B2C30" stroke-width="16"/>${parts.map(p=>{const L=p.v/tot*C,g=parts.length>1?1.2:0,c=`<circle cx="50" cy="50" r="40" fill="none" stroke="${p.c}" stroke-width="16" stroke-dasharray="${Math.max(0,L-g)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"/>`;off+=L;return c}).join("")}</svg>`}
+  return `<svg viewBox="0 0 100 100" role="img" aria-label="สัดส่วนกล้ามเนื้อที่ฝึก"><circle cx="50" cy="50" r="40" fill="none" stroke="#E6E8E2" stroke-width="16"/>${parts.map(p=>{const L=p.v/tot*C,g=parts.length>1?1.2:0,c=`<circle cx="50" cy="50" r="40" fill="none" stroke="${p.c}" stroke-width="16" stroke-dasharray="${Math.max(0,L-g)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"/>`;off+=L;return c}).join("")}</svg>`}
 /* ---------- views ---------- */
 const VIEWS={};
 const pctBar=(v,t,cls="")=>`<div class="bar ${cls}"><i style="width:${Math.max(0,Math.min(100,t?v/t*100:0))}%"></i></div>`;
@@ -281,12 +280,23 @@ VIEWS.dashboard={html(){
   const kp=(l,v,u,dd="")=>`<div class="kpi"><span class="l">${l}</span><span class="v">${v}<small>${u}</small></span>${dd?`<span class="d">${dd}</span>`:""}</div>`;
   const prog=NF.PROGRAM[new Date().getDay()];
   return `${profileSaved()?"":`<div class="note" style="margin-bottom:12px">ยังไม่ได้บันทึกโปรไฟล์ ค่าที่เห็นเป็นข้อมูลเริ่มต้นจากแผนของคุณ <a href="#settings">ตรวจและบันทึกโปรไฟล์</a></div>`}
-  <div class="hello"><div class="ava" aria-hidden="true">${esc((p.name||"N").trim().charAt(0).toUpperCase())}</div><div class="t"><h1>สวัสดี ${esc(p.name)} 👋</h1><p class="mut sm">${new Date().toLocaleDateString((window.NF_LOC||"th-TH"),{weekday:"long",day:"numeric",month:"long"})} · พร้อมลุยเป้าหมายวันนี้ไหม</p></div><a class="bell" href="#settings" aria-label="ตั้งค่าการแจ้งเตือน">${svgI("bell")}</a></div>
-  ${(()=>{const sk=streakInfo();return `<div class="streak"><div class="top2"><span class="fl">${svgI("fire",1.8)}</span><div><div class="lb">ฝึกต่อเนื่อง</div><div class="big num">${sk.n} วัน</div></div></div><div class="wkd">${sk.week.map(x=>`<div><span class="${x.now?"now":""}">${x.l}</span><i class="${x.on?"on":x.rest?"rest":""}" aria-label="${x.l} ${x.on?"ฝึกแล้ว":x.rest?"วันพัก":"ยังไม่ฝึก"}">${x.on?svgI("check",3):""}</i></div>`).join("")}</div></div>`})()}
-  <div class="sec"><h2>แผนวันนี้</h2><a href="#workout">ดูทั้งหมด</a></div>
-  ${prog.type==="train"?`<a class="plan" href="#workout"><span class="art">${svgI("dumb",1.4)}</span>${workoutList().some(w=>w.date===d&&w.completed)?'<span class="chip ok" style="position:relative;align-self:flex-start">ทำแล้ววันนี้</span>':""}<h3>${esc(prog.th)}</h3><span class="mut sm" style="position:relative">${progMuscles(prog).map(esc).join(" · ")}</span><span class="meta"><span>${svgI("clock")}${estMin(prog)} นาที</span><span>${svgI("fire")}≈ ${fmt(kcalEst(estMin(prog)*60,curWeight()))} kcal</span></span><span class="play" aria-hidden="true">${svgI("playT")}</span></a>`:`<a class="plan" href="#workout"><span class="art">${svgI("bed",1.4)}</span><h3>${esc(prog.th)}</h3><span class="mut sm" style="position:relative">${esc(prog.note||"นอน 7–9 ชั่วโมง เดินเบา ๆ ได้")}</span></a>`}
-  <div class="sec"><h2>ทางลัด</h2></div>
-  <div class="qa"><a href="#workout">${svgI("dumb")}ตารางฝึก</a><a href="#library">${svgI("run")}คลังท่า</a><a href="#nutrition">${svgI("apple")}อาหาร</a><a href="#analytics">${svgI("chart")}ความคืบหน้า</a></div>
+  <div class="hello"><div class="ava" aria-hidden="true">${esc((p.name||"N").trim().charAt(0).toUpperCase())}</div><div class="t"><h1>${(h=>h<12?"สวัสดีตอนเช้า":h<17?"สวัสดีตอนบ่าย":"สวัสดีตอนเย็น")(new Date().getHours())}, ${esc(p.name)} 👋</h1><p class="mut sm">${new Date().toLocaleDateString((window.NF_LOC||"th-TH"),{weekday:"long",day:"numeric",month:"long"})} · พร้อมลุยเป้าหมายวันนี้ไหม</p></div><button class="bell" id="qAdd" type="button" aria-label="บันทึกด่วน">${svgI("plus",2.4)}</button><a class="bell" href="#settings" aria-label="ตั้งค่าการแจ้งเตือน">${svgI("bell")}</a></div>
+  ${(()=>{const trainDays=[0,1,2,3,4,5,6].filter(x=>NF.PROGRAM[x].type==="train"),plan=trainDays.length||p.days,
+     done=ws.length,secs=ws.reduce((s0,w)=>s0+(w.duration||0),0),planMin=trainDays.reduce((s0,x)=>s0+estMin(NF.PROGRAM[x]),0)||1,
+     r1=Math.min(1,done/plan),r2=Math.min(1,e.kcal/(t.kcal||1)),r3=Math.min(1,secs/60/planMin),pct=Math.round((r1+r2+r3)/3*100),
+     C=2*Math.PI*52,sk=streakInfo(),hm=x=>`${Math.floor(x/3600)}:${String(Math.round(x%3600/60)).padStart(2,"0")}`;
+   return `<div class="dk ov"><div class="row between" style="margin-bottom:14px"><h2>ภาพรวมกิจกรรม</h2><span class="pill">สัปดาห์นี้</span></div>
+   <div class="ovb"><div class="ovring" role="img" aria-label="สำเร็จ ${pct}% ของเป้า"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="11"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--acc)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(C*pct/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/></svg><div><b class="num">${pct}%</b><span>สำเร็จตามเป้า</span></div></div>
+   <div class="ovr"><a href="#history"><span class="ic">${svgI("dumb")}</span><span><small>ครั้งที่ฝึก</small><b class="num">${done} / ${plan}</b></span>${svgI("caret")}</a>
+    <a href="#nutrition"><span class="ic">${svgI("fire")}</span><span><small>แคลอรี</small><b class="num">${fmt(e.kcal)} / ${fmt(t.kcal)}</b></span>${svgI("caret")}</a>
+    <a href="#analytics"><span class="ic">${svgI("clock")}</span><span><small>เวลาฝึก</small><b class="num">${hm(secs)} / ${Math.round(planMin/60)}ชม.</b></span>${svgI("caret")}</a></div></div>
+   <div class="wkd">${sk.week.map(x=>`<div><span class="${x.now?"now":""}">${x.l}</span><i class="${x.on?"on":x.rest?"rest":""}" aria-label="${x.l} ${x.on?"ฝึกแล้ว":x.rest?"วันพัก":"ยังไม่ฝึก"}">${x.on?svgI("check",3):""}</i></div>`).join("")}</div>
+   <p class="xs" style="margin:10px 0 0;color:#9AA096">ฝึกต่อเนื่อง ${sk.n} วัน</p></div>`})()}
+  <div class="sec"><h2>แนะนำสำหรับคุณ</h2><a href="#workout">ดูทั้งหมด</a></div>
+  <div class="rec">${(()=>{const out=[];for(let i=0;i<7&&out.length<4;i++){const x=(new Date().getDay()+i)%7,pr=NF.PROGRAM[x];if(pr.type!=="train")continue;out.push([x,pr,i])}
+    return out.map(([x,pr,i])=>`<button class="rc" type="button" data-wd="${x}"><span class="art">${svgI("dumb",1.3)}</span><span class="pill">${i===0?"วันนี้":i===1?"พรุ่งนี้":thDay[x]}</span><b>${esc(pr.th)}</b><small>${estMin(pr)} นาที · ${pr.ex.length} ท่า</small><span class="pb">${svgI("playT")}</span></button>`).join("")})()}</div>
+  <div class="sec"><h2>เป้าหมายวันนี้</h2><a href="#goals">แก้ไขเป้าหมาย</a></div>
+  <div class="card goals" style="margin-bottom:22px">${[["fire","แคลอรี",e.kcal,t.kcal,"kcal"],["apple","โปรตีน",e.p,t.p,"ก."],["chart","คาร์บ",e.c,t.c,"ก."],["dumb","ฝึกวันนี้",workoutList().some(w=>w.date===d&&w.completed)?1:0,prog.type==="train"?1:0,"ครั้ง"]].filter(r=>r[3]>0).map(([ic,l,v,tg,u])=>`<div class="gl"><span class="ic">${svgI(ic)}</span><div class="g1"><div class="row between"><b>${l}</b><span class="sm"><b class="num">${fmt(v)}</b> <span class="mut">/ ${fmt(tg)} ${u}</span></span></div><div class="gb"><i style="width:${Math.min(100,v/tg*100).toFixed(0)}%"></i></div></div></div>`).join("")}</div>
   <div class="sec"><h2>ภาพรวม</h2></div>
   <div class="card" style="margin-bottom:12px"><div class="row between"><h2>ความคืบหน้าการเปลี่ยนแปลง</h2><span class="chip ${pi.inRange?"ok":"acc"}">${pi.inRange?"ถึงช่วงน้ำหนักเป้าหมาย":Math.round(pi.overall*100)+"%"}</span></div>
    ${pctBar(pi.overall*100,100,pi.inRange?"ok":"")}
@@ -315,6 +325,8 @@ VIEWS.dashboard={html(){
    <div class="card"><h3>ปริมาณการฝึกต่อครั้ง (กก. × ครั้ง)</h3><div class="chart" id="cV"></div></div>
   </div>`},
  mount(){
+  const qa=$("#qAdd");if(qa)qa.onclick=()=>openDlg("บันทึกด่วน",`<div class="qadd"><a href="#nutrition">${svgI("apple")}บันทึกอาหาร</a><a href="#body">${svgI("scale")}บันทึกน้ำหนักและสัดส่วน</a><a href="#workout">${svgI("dumb")}เริ่มฝึกวันนี้</a></div>`,d=>{$$("a",d).forEach(x=>x.addEventListener("click",()=>closeDlg()))});
+  $$("[data-wd]").forEach(b=>b.onclick=()=>{wDay=+b.dataset.wd;location.hash="#workout"});
   const p=prof(),ws=series("weight");
   lineChart($("#cW"),ws,{band:p.targetW,unit:"กก.",empty:"บันทึกน้ำหนักครั้งแรกในหน้าร่างกาย"});
   lineChart($("#cB"),series("bf"),{band:p.targetBF,unit:"%",empty:"ยังไม่มีข้อมูลไขมัน"});
@@ -322,7 +334,7 @@ VIEWS.dashboard={html(){
   const days=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);return ymd(d)});
   const g=goals();
   barChart($("#cK"),days.map(d=>({label:String(parseYmd(d).getDate()),v:Math.round(eaten(d).kcal)})),{target:g.train.kcal,unit:"kcal",empty:"ยังไม่มีบันทึกการกิน"});
-  barChart($("#cP"),days.map(d=>({label:String(parseYmd(d).getDate()),v:Math.round(eaten(d).p)})),{target:g.train.p,unit:"ก.",colorOf:b=>b.v>=g.train.p*.95?"#D4F23A":"#6F7B33",empty:"ยังไม่มีบันทึกการกิน"});
+  barChart($("#cP"),days.map(d=>({label:String(parseYmd(d).getDate()),v:Math.round(eaten(d).p)})),{target:g.train.p,unit:"ก.",colorOf:b=>b.v>=g.train.p*.95?"#5DBB3A":"#C9D4C0",empty:"ยังไม่มีบันทึกการกิน"});
   const wl=workoutList().filter(w=>w.volume>0).reverse().slice(-12);
   barChart($("#cV"),wl.map(w=>({label:`${parseYmd(w.date).getDate()}/${parseYmd(w.date).getMonth()+1}`,v:Math.round(w.volume)})),{unit:"กก.",empty:"ยังไม่มีการฝึกที่บันทึกเซต"});
  }};
@@ -532,7 +544,7 @@ VIEWS.workout={html(){
   const doneIds=new Set(workoutList().filter(w=>w.date===today()&&w.dow===wDay&&w.completed).flatMap(w=>(w.exercises||[]).map(e=>e.id)));
   return `<h1 style="margin-bottom:12px">ตารางฝึก</h1>
   <div class="day7" style="margin-bottom:14px">${order.map(i=>`<button type="button" data-d="${i}" class="${i===wDay?"on":""} ${doneDow.has(i)?"done":""}"><b>${thDay[i]}</b><span class="xs mut">${esc(NF.PROGRAM[i].en.split(" ")[0])}</span>${doneDow.has(i)?'<span class="xs ok">✓</span>':""}</button>`).join("")}</div>
-  ${pr.ex.length?`<div class="whero"><div class="cv" id="h3d"><canvas aria-label="หุ่น 3 มิติ ${esc(NF.EX[exOf(pr.ex[0][0])].th)}"></canvas><div class="ld">กำลังโหลดหุ่น 3 มิติ…</div></div>
+  ${pr.ex.length?`<div class="dk wk"><div class="whero"><div class="cv" id="h3d"><canvas aria-label="หุ่น 3 มิติ ${esc(NF.EX[exOf(pr.ex[0][0])].th)}"></canvas><div class="ld">กำลังโหลดหุ่น 3 มิติ…</div></div>
    <div class="info"><h2>${esc(pr.en)}</h2><p class="sm mut">${esc(pr.th)} · ${progMuscles(pr).map(esc).join(" · ")}</p>
    <div class="hmeta"><span>${svgI("clock")} ${estMin(pr)} นาที</span><span>${svgI("fire")} ≈ ${fmt(kcalEst(estMin(pr)*60,curWeight()))} kcal</span></div>
    ${todayDone&&isToday?'<span class="chip ok" style="margin-top:8px">ทำแล้ววันนี้</span>':""}
@@ -542,7 +554,7 @@ VIEWS.workout={html(){
    <div class="eqbar"><span class="xs mut">ใช้เครื่องเดียวกันทั้งวัน</span><div class="sub" style="margin:4px 0 0">${EQS.filter(q=>pr.ex.some(([o])=>optsOf(o).some(x=>NF.EQ(x)===q))).map(q=>`<a href="#workout" data-alleq="${q}">${q}</a>`).join("")}<a href="#workout" data-alleq="">ตามแผนเดิม</a></div></div>
    <div class="exl">${pr.ex.map(([o,st,r,rest],i)=>{const id=exOf(o),e=NF.EX[id],alt=(NF.ALT[o]||[]).length;return `<div class="exr"><button class="g exb" type="button" data-3d="${esc(id)}"><span class="th">${i+1}</span><span><b>${esc(e.th)}</b><span class="s">${st} เซต · ${esc(r)} ครั้ง${rest?` · พัก ${rest} วิ`:""} · ดูท่า 3D</span></span></button>${alt?`<button class="eqb" type="button" data-eq="${esc(o)}" aria-label="เปลี่ยนเครื่องเล่น ${esc(e.th)}">${esc(NF.EQ(id))} ▾</button>`:`<span class="eqb off">${esc(NF.EQ(id))}</span>`}<span class="ckc ${doneIds.has(id)?"on":""}" aria-label="${doneIds.has(id)?"ทำแล้ววันนี้":"ยังไม่ทำ"}">${doneIds.has(id)?svgI("check",3):""}</span></div>`}).join("")}</div>
    <button class="btn sm" id="wMark" type="button" style="margin-bottom:12px">ทำเครื่องหมายว่าเสร็จ (ไม่บันทึกเซต)</button>
-   <button class="cta" id="wStart" type="button">เริ่มฝึก ${svgI("playT")}</button>`
+   <button class="cta" id="wStart" type="button">เริ่มฝึก ${svgI("playT")}</button></div>`
   :`<div class="plan" style="min-height:160px"><span class="art">${svgI("bed",1.4)}</span><h3>${esc(pr.th)}</h3><span class="mut sm" style="position:relative">${esc(pr.note||"วันพัก นอนให้พอ 7–9 ชั่วโมง เดินเบา ๆ ได้")}</span></div>`}`},
  mount(v){
   if(session)return sessionMount(v);
@@ -635,7 +647,7 @@ function perData(){const now=new Date(),W=workoutList().filter(w=>w.completed),k
   const inP=W.filter(w=>w.date>=ymd(from)&&w.date<ymd(to)),sec=inP.reduce((a,w)=>a+(w.duration||0),0);
   bars.forEach(b=>b.v=kcalEst(inP.filter(w=>w.date>=b.k0&&w.date<=b.k1).reduce((a,w)=>a+(w.duration||0),0),kg));
   const mg={};inP.forEach(w=>(w.exercises||[]).forEach(e=>{const c=NF.CAT[e.id];if(!c)return;const g=MG[c.m[0][0]]||"อื่น ๆ";mg[g]=(mg[g]||0)+e.sets.length}));
-  const COL=["#D4F23A","#A6BE2C","#7A8C22","#56621A","#8F9297","#5B5E63","#3E4044"];const parts=Object.entries(mg).sort((a,b)=>b[1]-a[1]).map(([l,v],i)=>({l,v,c:COL[i%COL.length]}));
+  const COL=["#4FAE2E","#7DD35A","#B5E89A","#2E6E1B","#8F9297","#C4C8C0","#5B5E63"];const parts=Object.entries(mg).sort((a,b)=>b[1]-a[1]).map(([l,v],i)=>({l,v,c:COL[i%COL.length]}));
   return {n:inP.length,sec,kcal:kcalEst(sec,kg),bars,parts}}
 VIEWS.analytics={html(){
   const p=prof(),start=parseYmd(p.startDate).getTime(),L=bodyList(),W=workoutList(),st=statusCheck();
@@ -649,6 +661,12 @@ VIEWS.analytics={html(){
   const pd=perData(),tot=pd.parts.reduce((a,p)=>a+p.v,0);
   return `<h1 style="margin-bottom:12px">ความคืบหน้า</h1>
   <div class="seg" role="group" aria-label="ช่วงเวลา">${[["week","สัปดาห์"],["month","เดือน"],["year","ปี"]].map(([k,l])=>`<button type="button" data-per="${k}" aria-pressed="${anPer===k}">${l}</button>`).join("")}</div>
+  ${(()=>{const ws=series("weight"),last=ws[ws.length-1],first=ws[0],bf=latest("bf"),w=last?last.y:p.startWeight,ch=last&&first&&ws.length>1?last.y-first.y:null,lean=bf&&last?w*(1-bf.bf/100):null,bmi=p.height?w/((p.height/100)**2):null;
+   return `<div class="card" style="margin-bottom:12px"><div class="row between"><span class="sm mut">น้ำหนัก</span><a class="sm" href="#body">บันทึก</a></div><div style="display:flex;align-items:baseline;gap:10px;margin:2px 0 6px"><b class="num" style="font-size:2rem">${fmt(w,1)}</b><span class="mut">กก.</span>${ch!=null?`<span class="sm" style="color:${ch<=0?"var(--acc2)":"var(--warn)"};font-weight:700">${ch<=0?"↓":"↑"} ${fmt(Math.abs(ch),1)} กก.</span>`:""}</div><div class="chart" id="aW0"></div></div>
+   <div class="grid g3" style="grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">
+    <div class="card" style="padding:14px"><span class="xs mut">ไขมัน</span><b class="num" style="display:block;font-size:1.25rem;color:var(--acc2)">${bf?fmt(bf.bf,1)+"%":"–"}</b><span class="xs mut">${bf?thDate(bf.date):"ยังไม่บันทึก"}</span></div>
+    <div class="card" style="padding:14px"><span class="xs mut">มวลไร้ไขมัน</span><b class="num" style="display:block;font-size:1.25rem">${lean?fmt(lean,1):"–"}</b><span class="xs mut">กก.</span></div>
+    <div class="card" style="padding:14px"><span class="xs mut">BMI</span><b class="num" style="display:block;font-size:1.25rem">${bmi?fmt(bmi,1):"–"}</b><span class="xs mut">${bmi?(bmi<18.5?"ต่ำกว่าเกณฑ์":bmi<23?"ปกติ":bmi<25?"เกินเล็กน้อย":"สูง"):""}</span></div></div>`})()}
   <div class="card" style="margin-bottom:12px"><h3>${svgI("chart")} สรุปการฝึก</h3><div class="sum3"><div><div class="l">ครั้งที่ฝึก</div><div class="v">${pd.n}</div></div><div><div class="l">เวลารวม</div><div class="v">${Math.floor(pd.sec/3600)}ชม. ${Math.round(pd.sec%3600/60)}น.</div></div><div><div class="l">แคลอรี ≈</div><div class="v a">${fmt(pd.kcal)}</div></div></div><p class="xs mut">แคลอรีประมาณจากเวลาฝึกจริง × น้ำหนักตัว (MET 5) ไม่ใช่ค่าที่วัดได้</p></div>
   <div class="card" style="margin-bottom:12px"><div class="row between"><h3>แคลอรีที่เผาผลาญ (ประมาณ)</h3><b class="num">${fmt(pd.kcal)} kcal</b></div><div class="chart" id="aK"></div></div>
   <div class="card" style="margin-bottom:12px"><h3>กล้ามเนื้อที่เน้น</h3>${tot?`<div class="donut">${donutSVG(pd.parts)}<ul>${pd.parts.map(p=>`<li><i style="background:${p.c}"></i>${esc(p.l)}<b>${Math.round(p.v/tot*100)}%</b></li>`).join("")}</ul></div><p class="xs mut">นับจากจำนวนเซตที่บันทึก ${tot} เซต ตามกล้ามเนื้อหลักของแต่ละท่า</p>`:`<div class="empty sm">ยังไม่มีเซตที่บันทึกในช่วงนี้ เริ่มฝึกแล้วติ๊กเซตเพื่อดูสัดส่วน</div>`}</div>
@@ -668,13 +686,14 @@ VIEWS.analytics={html(){
  mount(v){
   const p=prof();
   $$("[data-per]",v).forEach(b=>b.onclick=()=>{anPer=b.dataset.per;render()});
-  const pd=perData();barChart($("#aK",v),pd.bars,{unit:"kcal",showEmpty:true,min:100,colorOf:b=>b.v===Math.max(...pd.bars.map(x=>x.v))&&b.v>0?"#D4F23A":"#A6BE2C"});
+  lineChart($("#aW0",v),series("weight"),{band:p.targetW,unit:"กก.",empty:"บันทึกน้ำหนักครั้งแรกในหน้าร่างกาย"});
+  const pd=perData();barChart($("#aK",v),pd.bars,{unit:"kcal",showEmpty:true,min:100,colorOf:b=>b.v===Math.max(...pd.bars.map(x=>x.v))&&b.v>0?"#4FAE2E":"#B5E89A"});
   lineChart($("#aW",v),series("weight"),{band:p.targetW,unit:"กก."});lineChart($("#aWa",v),series("waist"),{unit:"ซม."});lineChart($("#aB",v),series("bf"),{band:p.targetBF,unit:"%"});
   const s=$("#aLift",v);if(s)s.onchange=()=>{anLift=s.value;render()};
   const pts=anLift?workoutList().slice().reverse().map(w=>{const e=(w.exercises||[]).find(x=>x.id===anLift);if(!e)return null;const b=Math.max(...e.sets.map(z=>e1rm(z.w,z.r)));return b>0?{x:parseYmd(w.date).getTime(),y:b}:null}).filter(Boolean):[];
   lineChart($("#aS",v),pts,{unit:"กก.",empty:"บันทึกเซตพร้อมน้ำหนักในการฝึกเพื่อดูกราฟนี้"});
   const ws=[...Array(12)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(11-i)*7);return weekStart(d)});
-  barChart($("#aC",v),ws.map(w=>({label:`${w.getDate()}/${w.getMonth()+1}`,v:weekSessions(w).length})),{target:p.days,fmt:v=>fmt(v),showEmpty:true,colorOf:b=>b.v>=p.days?"#D4F23A":"#6F7B33"});
+  barChart($("#aC",v),ws.map(w=>({label:`${w.getDate()}/${w.getMonth()+1}`,v:weekSessions(w).length})),{target:p.days,fmt:v=>fmt(v),showEmpty:true,colorOf:b=>b.v>=p.days?"#5DBB3A":"#C9D4C0"});
  }};
 
 /* AI coach */
