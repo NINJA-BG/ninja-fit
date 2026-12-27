@@ -2,7 +2,7 @@
    and to the page text as it renders. Choice is kept in localStorage "nf.lang". */
 (function(){
 var L;try{L=localStorage.getItem("nf.lang")}catch(e){}
-if(L!=="en"&&L!=="th")L=(navigator.language||"").toLowerCase().indexOf("th")===0?"th":(navigator.language?"en":"th");
+if(L!=="en"&&L!=="th")L="th";
 window.NF_LANG=L;window.NF_LOC=L==="en"?"en-GB":"th-TH";
 window.setLang=function(l){try{localStorage.setItem("nf.lang",l)}catch(e){}location.reload()};
 document.documentElement.lang=L;
