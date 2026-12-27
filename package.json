@@ -1,0 +1,6 @@
+{
+  "name": "ninja-fit",
+  "private": true,
+  "type": "module",
+  "dependencies": { "jose": "^5.9.6" }
+}
