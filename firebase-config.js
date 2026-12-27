@@ -1,14 +1,9 @@
-/* ใส่ firebaseConfig ของโปรเจกต์คุณที่นี่ (Firebase console › Project settings › Your apps › Web app)
-   ค่านี้เป็นค่าสาธารณะของเว็บแอป ไม่ใช่รหัสลับ ความปลอดภัยของข้อมูลมาจาก firestore.rules
-   ถ้าปล่อยเป็น null แอปจะเก็บข้อมูลในเบราว์เซอร์อย่างเดียว */
-window.NF_FIREBASE = null;
-/* ตัวอย่าง:
+/* Firebase web app config (public values, not secrets). Data is protected by firestore.rules. */
 window.NF_FIREBASE = {
-  apiKey: "AIza...",
-  authDomain: "your-project.firebaseapp.com",
-  projectId: "your-project",
-  storageBucket: "your-project.appspot.com",
-  messagingSenderId: "1234567890",
-  appId: "1:1234567890:web:abcdef"
+  apiKey: "AIzaSyBCdTMsMi2qfMQpGPpgGVJl3q6T8Zk-EPE",
+  authDomain: "sportday-siamsmile.firebaseapp.com",
+  projectId: "sportday-siamsmile",
+  storageBucket: "sportday-siamsmile.firebasestorage.app",
+  messagingSenderId: "206843513706",
+  appId: "1:206843513706:web:0ae8e9473b18934ab33313"
 };
-*/

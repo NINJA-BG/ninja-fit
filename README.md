@@ -3,9 +3,13 @@
 แอปติดตามการเปลี่ยนแปลงรูปร่าง: ร่างกาย อาหาร แผนอาหาร 7 วัน ตารางฝึกพร้อมหุ่น 3 มิติ เลือกเครื่องเล่นได้ และโค้ช AI
 
 - หน้าเว็บ: ไฟล์ static ในโฟลเดอร์นี้ (ไม่ต้อง build)
-- เก็บข้อมูล: Firebase Authentication (Google) + Cloud Firestore ที่ `users/{uid}/{collection}/{doc}`
+- เก็บข้อมูล: Firebase Authentication (Google) + Cloud Firestore ที่ `ninjafit_users/{uid}/{collection}/{doc}`
 - รูปถ่ายร่างกาย: เก็บใน IndexedDB ของเครื่องนั้นเท่านั้น ไม่อัปโหลด
 - โค้ช AI: Vercel Function `api/coach.js` เรียก Anthropic API ด้วย key ที่เก็บใน Vercel
+
+## สถานะการตั้งค่า
+- Firebase project: `sportday-siamsmile` (เข้าสู่ระบบด้วย Google เปิดแล้ว, Firestore `(default)` ที่ asia-southeast1, กฎจาก `firestore.rules` แล้ว, โดเมน `ninjafit.vercel.app` อนุญาตแล้ว)
+- Vercel: https://ninjafit.vercel.app
 
 ## ตั้งค่าครั้งแรก
 

@@ -54,7 +54,7 @@ const Store={mode:"loading",base:null,loaded:new Set(),me:null,queue:{},err:null
     this.auth.onAuthStateChanged(u=>{
       (this.unsubs||[]).forEach(f=>f());this.unsubs=[];this.loaded=new Set();COLS.forEach(c=>S[c]={});
       if(!u){this.mode="signin";this.user=null;render();return}
-      this.mode="firebase";this.user=u;this.me=u.displayName||u.email||"";this.base=this.fs.collection("users").doc(u.uid);this.subscribe();render()});
+      this.mode="firebase";this.user=u;this.me=u.displayName||u.email||"";this.base=this.fs.collection("ninjafit_users").doc(u.uid);this.subscribe();render()});
   },
   async signIn(){const p=new firebase.auth.GoogleAuthProvider();try{await this.auth.signInWithPopup(p)}catch(e){if(e&&/popup|cancelled|operation-not-supported/.test(e.code||""))await this.auth.signInWithRedirect(p);else{this.err="เข้าสู่ระบบไม่สำเร็จ ("+(e&&e.code||"error")+")";render()}}},
   async signOut(){await this.auth.signOut()},

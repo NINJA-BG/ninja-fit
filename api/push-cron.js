@@ -33,7 +33,7 @@ export default async function handler(req, res) {
     const snap = await db.collectionGroup('push').get();
     let sent = 0, removed = 0;
     for (const d of snap.docs) {
-      if (!d.ref.path.startsWith('users/')) continue;
+      if (!d.ref.path.startsWith('ninjafit_users/')) continue;
       let p; try { p = JSON.parse(d.data().json); } catch { continue; }
       if (!p.sub || !p.sub.endpoint) continue;
       const mark = db.doc(`ninjafit_server/sent/devices/${d.ref.path.replace(/\//g, '_')}`);

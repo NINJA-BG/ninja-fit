@@ -5,7 +5,7 @@ export default async function handler(req, res) {
   if (!uid) return res.status(401).json({ error: 'กรุณาเข้าสู่ระบบใหม่' });
   try {
     const { db } = admin(), { webpush } = await vapid();
-    const snap = await db.collection(`users/${uid}/push`).get();
+    const snap = await db.collection(`ninjafit_users/${uid}/push`).get();
     let sent = 0;
     for (const d of snap.docs) {
       let p; try { p = JSON.parse(d.data().json); } catch { continue; }
