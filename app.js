@@ -25,7 +25,7 @@ $("#dlgX").onclick=closeDlg;dlg.addEventListener("close",()=>{$("#dlgB").innerHT
 function confirmIn(title,text,okLabel,onOk){openDlg(title,`<p>${esc(text)}</p><div class="row"><button class="btn dan" id="cfOk" type="button">${esc(okLabel)}</button><button class="btn" id="cfNo" type="button">ยกเลิก</button></div>`,b=>{$("#cfOk",b).onclick=async()=>{closeDlg();await onOk()};$("#cfNo",b).onclick=closeDlg})}
 
 /* ---------- store ---------- */
-const COLS=["profile","goals","body","foods","plans","logs","favs","workouts","coach","settings"];
+const COLS=["profile","goals","body","foods","plans","logs","favs","workouts","coach","settings","push"];
 const S=Object.fromEntries(COLS.map(c=>[c,{}]));
 const Store={mode:"loading",base:null,loaded:new Set(),me:null,queue:{},err:null,
   async init(){
@@ -724,6 +724,30 @@ function coachCard(c){const r=c.result||{};return `<div class="card coach" style
 /* settings */
 const R0={weigh:{on:true,t:"07:00",l:"บันทึกน้ำหนักตอนเช้า"},meal1:{on:true,t:"08:00",l:"มื้อเช้า"},meal2:{on:true,t:"12:30",l:"มื้อกลางวัน"},meal3:{on:true,t:"19:00",l:"มื้อเย็น"},water:{on:true,t:"10:00",l:"ดื่มน้ำ (ทุก 2 ชม. ถึง 20:00)"},train:{on:true,t:"18:00",l:"ออกกำลังกาย (วันฝึก)"},sleep:{on:true,t:"22:30",l:"เตรียมพักผ่อน"},prog:{on:true,t:"08:00",l:"บันทึก Progress ทุก 4 สัปดาห์"}};
 const rem=()=>{const s=S.settings.reminders||{};const o={};for(const k in R0)o[k]={...R0[k],...(s[k]||{})};return o};
+/* ---------- phone notifications (Web Push, Vercel deployment) ---------- */
+const Push={
+  supported(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window},
+  ios(){return /iphone|ipad|ipod/i.test(navigator.userAgent)},
+  standalone(){return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true},
+  devId(){let d=lget("nf.devid",null);if(!d){d="d"+uid();lset("nf.devid",d)}return d},
+  mine(){return S.push&&S.push[this.devId()]},
+  payload(sub){const p=prof();return {sub,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Bangkok",reminders:rem(),startDate:p.startDate,train:[0,1,2,3,4,5,6].filter(d=>NF.PROGRAM[d].type==="train"),ua:navigator.userAgent.slice(0,120),updated:Date.now()}},
+  async reg(){return navigator.serviceWorker.register("/sw.js")},
+  async enable(){
+    if(Store.mode!=="firebase")throw new Error("เข้าสู่ระบบก่อนจึงจะเปิดแจ้งเตือนได้");
+    if(!this.supported())throw new Error(this.ios()?"บน iPhone ให้กดแชร์ › เพิ่มไปยังหน้าจอโฮม แล้วเปิดแอปจากไอคอนก่อน (iOS 16.4 ขึ้นไป)":"เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน");
+    const perm=await Notification.requestPermission();if(perm!=="granted")throw new Error("ยังไม่ได้อนุญาตการแจ้งเตือน เปิดได้ในการตั้งค่าของเบราว์เซอร์");
+    const r=await this.reg();await navigator.serviceWorker.ready;
+    const k=await (await fetch("/api/vapid")).json();if(!k.publicKey)throw new Error(k.error||"เซิร์ฟเวอร์ยังไม่พร้อม");
+    const key=Uint8Array.from(atob(k.publicKey.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((k.publicKey.length+3)%4)),c=>c.charCodeAt(0));
+    let sub=await r.pushManager.getSubscription();if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    await Store.put("push",this.devId(),this.payload(sub.toJSON()));
+  },
+  async disable(){try{const r=await navigator.serviceWorker.getRegistration();const s=r&&await r.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}await Store.del("push",this.devId())},
+  async sync(){const m=this.mine();if(m&&m.sub)await Store.put("push",this.devId(),this.payload(m.sub))},
+  async test(){const t=await Store.user.getIdToken();const r=await fetch("/api/push-test",{method:"POST",headers:{Authorization:"Bearer "+t}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
+};
+if("serviceWorker" in navigator&&location.protocol==="https:"&&!window.claude)navigator.serviceWorker.register("/sw.js").catch(()=>{});
 VIEWS.settings={html(){
   const p=prof(),R=rem();
   return `<h1 style="margin-bottom:12px">โปรไฟล์และตั้งค่า</h1>
@@ -746,6 +770,7 @@ VIEWS.settings={html(){
    <p class="alert" id="pErr" hidden></p><div class="row"><button class="btn pri" type="submit">บันทึกโปรไฟล์</button>${profileSaved()?"":'<span class="chip warn">ยังไม่บันทึก</span>'}</div></form>
   <div class="card" style="margin-top:12px"><h2>การแจ้งเตือน</h2><p class="sm mut">แอปเตือนบนหน้าจอได้เมื่อเปิดหน้านี้อยู่ ถ้าต้องการเตือนบนมือถือแม้ปิดแอป ให้ดาวน์โหลดไฟล์ปฏิทิน (.ics) ไปเปิดในแอปปฏิทิน</p>
    <div class="list">${Object.entries(R).map(([k,r])=>`<div class="li"><label class="grow row" style="gap:10px;cursor:pointer"><input type="checkbox" id="rm_${k}" data-ron="${k}" ${r.on?"checked":""} style="width:22px;min-height:22px"> ${esc(r.l)}</label><input type="time" id="rt_${k}" data-rt="${k}" value="${esc(r.t)}" style="width:120px"></div>`).join("")}</div>
+   ${Store.mode==="firebase"?`<div class="note"><b>แจ้งเตือนบนมือถือ</b> ${Push.mine()?`<span class="chip ok">เปิดอยู่บนเครื่องนี้</span>`:`<span class="chip">ยังไม่เปิดบนเครื่องนี้</span>`}<p class="sm" style="margin:6px 0">เตือนตามเวลาด้านบนแม้ปิดแอป (คลาดได้ไม่เกินราว 30 นาที) ${Push.ios()&&!Push.standalone()?"· บน iPhone ต้องกด แชร์ › เพิ่มไปยังหน้าจอโฮม แล้วเปิดจากไอคอนก่อน":""}</p><div class="row">${Push.mine()?`<button class="btn sm" id="pTest" type="button">ส่งทดสอบ</button><button class="btn sm dan" id="pOff" type="button">ปิดบนเครื่องนี้</button>`:`<button class="btn pri sm" id="pOn" type="button">เปิดแจ้งเตือนบนมือถือ</button>`}</div></div>`:""}
    <div class="row"><button class="btn" id="ics" type="button">ดาวน์โหลดไฟล์ปฏิทิน (.ics)</button></div></div>
   <div class="card" style="margin-top:12px"><h2>ข้อมูลและสำรองข้อมูล</h2>
    <p class="sm mut">${Store.mode==="db"?"เข้าสู่ระบบด้วยบัญชี Claude · ข้อมูลเก็บในพื้นที่ส่วนตัวของบัญชีคุณ ผู้อื่นรวมถึงคนที่คุณแชร์หน้านี้ให้ อ่านข้อมูลนี้ไม่ได้ · รูป progress อยู่ในเครื่องนี้เท่านั้น":"ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น"}</p>
@@ -758,7 +783,10 @@ VIEWS.settings={html(){
     const rec={name:g("p_name").trim()||"NINJA",age:n("p_age"),sex:g("p_sex"),height:n("p_h"),startWeight:n("p_sw"),startDate:g("p_sd")||today(),days:n("p_days"),maxMin:n("p_max"),targetW:[n("p_tw0"),n("p_tw1")],targetBF:[n("p_tb0"),n("p_tb1")],focus:g("p_focus").trim(),updated:Date.now()};
     const bad=!(rec.age>=14&&rec.age<=90)?"อายุ 14–90 ปี":!(rec.height>=120&&rec.height<=230)?"ส่วนสูง 120–230 ซม.":!(rec.startWeight>=30&&rec.startWeight<=250)?"น้ำหนัก 30–250 กก.":!(rec.days>=1&&rec.days<=7)?"วันฝึก 1–7":!(rec.targetW[0]>0&&rec.targetW[0]<=rec.targetW[1])?"ช่วงน้ำหนักเป้าไม่ถูกต้อง":!(rec.targetBF[0]>0&&rec.targetBF[0]<=rec.targetBF[1]&&rec.targetBF[1]<60)?"ช่วงไขมันเป้าไม่ถูกต้อง":null;
     if(bad){err.textContent="ตรวจข้อมูล: "+bad;err.hidden=false;return}err.hidden=true;await Store.put("profile","me",rec);toast("บันทึกโปรไฟล์แล้ว")};
-  const saveR=()=>{const o={};for(const k in R0)o[k]={on:$("#rm_"+k,v).checked,t:$("#rt_"+k,v).value||R0[k].t};Store.put("settings","reminders",o)};
+  const pOn=$("#pOn",v);if(pOn)pOn.onclick=async()=>{pOn.disabled=true;try{await Push.enable();toast("เปิดแจ้งเตือนแล้ว")}catch(e){toast(e.message||"เปิดแจ้งเตือนไม่สำเร็จ");pOn.disabled=false}};
+  const pT=$("#pTest",v);if(pT)pT.onclick=async()=>{try{const r=await Push.test();toast(`ส่งแล้ว ${r.sent||0} เครื่อง`)}catch(e){toast(e.message)}};
+  const pOff=$("#pOff",v);if(pOff)pOff.onclick=async()=>{await Push.disable();toast("ปิดแจ้งเตือนบนเครื่องนี้แล้ว")};
+  const saveR=()=>{const o={};for(const k in R0)o[k]={on:$("#rm_"+k,v).checked,t:$("#rt_"+k,v).value||R0[k].t};Promise.resolve(Store.put("settings","reminders",o)).then(()=>Push.sync()).catch(()=>{})};
   $$("[data-ron]",v).forEach(i=>i.onchange=saveR);$$("[data-rt]",v).forEach(i=>i.onchange=saveR);
   $("#ics",v).onclick=()=>download("ninjafit-reminders.ics",icsText(),"ปฏิทินแจ้งเตือน");
   $$("[data-csv]",v).forEach(b=>b.onclick=()=>{const k=b.dataset.csv;download(`ninjafit-${k}-${today()}.csv`,"\ufeff"+csv(k),"CSV")});

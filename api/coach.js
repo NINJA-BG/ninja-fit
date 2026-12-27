@@ -1,21 +1,14 @@
 // Vercel serverless function: AI coach. The Anthropic key stays on the server (env ANTHROPIC_API_KEY).
 // Only signed-in users of this Firebase project can call it (Firebase ID token is verified).
-import { createRemoteJWKSet, jwtVerify } from 'jose';
-
-const JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
+import { uidFrom } from './_fb.js';
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  const project = process.env.FIREBASE_PROJECT_ID, key = process.env.ANTHROPIC_API_KEY;
-  if (!project || !key) return res.status(500).json({ error: 'ยังไม่ได้ตั้งค่า ANTHROPIC_API_KEY หรือ FIREBASE_PROJECT_ID ใน Vercel' });
-
-  const token = (req.headers.authorization || '').replace(/^Bearer /, '');
-  try {
-    await jwtVerify(token, JWKS, { issuer: `https://securetoken.google.com/${project}`, audience: project });
-  } catch {
-    return res.status(401).json({ error: 'กรุณาเข้าสู่ระบบใหม่' });
-  }
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return res.status(500).json({ error: 'ยังไม่ได้ตั้งค่า ANTHROPIC_API_KEY ใน Vercel' });
+  let uid; try { uid = await uidFrom(req); } catch (e) { return res.status(500).json({ error: e.message }); }
+  if (!uid) return res.status(401).json({ error: 'กรุณาเข้าสู่ระบบใหม่' });
 
   const prompt = req.body && req.body.prompt;
   if (typeof prompt !== 'string' || !prompt || prompt.length > 200000) return res.status(400).json({ error: 'ข้อมูลไม่ถูกต้อง' });

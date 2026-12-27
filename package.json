@@ -2,5 +2,8 @@
   "name": "ninja-fit",
   "private": true,
   "type": "module",
-  "dependencies": { "jose": "^5.9.6" }
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "web-push": "^3.6.7"
+  }
 }

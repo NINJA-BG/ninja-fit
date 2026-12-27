@@ -21,10 +21,17 @@
 1. https://vercel.com/new › Import Git Repository › เลือก `NINJA-BG/ninja-fit`
 2. Framework Preset: **Other** · ไม่ต้องตั้ง Build Command · Output Directory เว้นว่าง
 3. **Settings › Environment Variables**
-   - `ANTHROPIC_API_KEY` = API key จาก https://console.anthropic.com
-   - `FIREBASE_PROJECT_ID` = projectId ของ Firebase
+   - `ANTHROPIC_API_KEY` = API key จาก https://console.anthropic.com (โค้ช AI)
+   - `FIREBASE_SERVICE_ACCOUNT` = เนื้อหาไฟล์ JSON ทั้งไฟล์จาก Firebase › Project settings › Service accounts › Generate new private key (ใช้ตรวจการเข้าสู่ระบบและส่งแจ้งเตือน)
    - (ไม่บังคับ) `ANTHROPIC_MODEL` = ค่าเริ่มต้น `claude-sonnet-5-5`
 4. Deploy ทุกครั้งที่ push เข้า branch `main` Vercel จะ deploy ให้อัตโนมัติ
+
+## แจ้งเตือนบนมือถือ
+- ผู้ใช้เปิดได้ที่ โปรไฟล์ › ตั้งค่า › การแจ้งเตือน › เปิดแจ้งเตือนบนมือถือ (ต้องเข้าสู่ระบบ)
+- iPhone/iPad: ต้อง iOS 16.4 ขึ้นไป และต้องกด แชร์ › เพิ่มไปยังหน้าจอโฮม แล้วเปิดแอปจากไอคอนก่อน
+- Android: Chrome เปิดได้ทันที
+- `.github/workflows/reminders.yml` เรียก `/api/push-cron` ทุก 30 นาที แจ้งเตือนจึงอาจช้ากว่าเวลาที่ตั้งได้ถึงราว 30 นาที (GitHub อาจหน่วงเพิ่มเล็กน้อยช่วงคนใช้เยอะ)
+- กุญแจ VAPID สร้างอัตโนมัติครั้งแรกและเก็บใน Firestore `ninjafit_server/vapid` (ไคลเอนต์อ่านไม่ได้)
 
 ## ความปลอดภัย
 - `firebaseConfig` เป็นค่าสาธารณะของเว็บแอป ไม่ใช่รหัสลับ ข้อมูลถูกป้องกันด้วย `firestore.rules` (อ่าน/เขียนได้เฉพาะเจ้าของ)
