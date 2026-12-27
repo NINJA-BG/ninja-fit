@@ -9,11 +9,11 @@ const parseYmd=s=>{const [y,m,d]=String(s).split("-").map(Number);return new Dat
 const today=()=>ymd(new Date());
 const DAY=864e5;
 const r1=v=>Math.round(v*10)/10;
-const fmt=(v,d=0)=>v==null||!isFinite(v)?"–":Number(v).toLocaleString("th-TH",{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmt=(v,d=0)=>v==null||!isFinite(v)?"–":Number(v).toLocaleString((window.NF_LOC||"th-TH"),{minimumFractionDigits:d,maximumFractionDigits:d});
 const kcalOf=(p,c,f)=>4*(+p||0)+4*(+c||0)+9*(+f||0);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const thDate=s=>parseYmd(s).toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"2-digit"});
-const thDay=["อา","จ","อ","พ","พฤ","ศ","ส"];
+const thDate=s=>parseYmd(s).toLocaleDateString((window.NF_LOC||"th-TH"),{day:"numeric",month:"short",year:"2-digit"});
+const thDay=window.NF_LANG==="en"?["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]:["อา","จ","อ","พ","พฤ","ศ","ส"];
 const weekStart=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const lget=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const lset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -136,7 +136,7 @@ function lineChart(el,pts,o={}){
     let y0=Math.min(...ys),y1=Math.max(...ys);const pd=(y1-y0)*.15||1;y0-=pd;y1+=pd;
     const sx=x=>ml+(W-ml-mr)*(x-x0)/(x1-x0),sy=y=>H-mb-(H-mt-mb)*(y-y0)/(y1-y0);
     let g="";const st=(y1-y0)/3;for(let i=0;i<=3;i++){const v=y0+st*i,y=sy(v);g+=`<line class="gl" x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}"/><text class="tx" x="${ml-6}" y="${y+4}" text-anchor="end">${esc((o.fmt||(v=>fmt(v,1)))(v))}</text>`}
-    const nt=Math.min(4,pts.length);for(let i=0;i<nt;i++){const x=x0+(x1-x0)*(nt===1?.5:i/(nt-1));g+=`<text class="tx" x="${sx(x)}" y="${H-5}" text-anchor="${i===0&&nt>1?"start":i===nt-1&&nt>1?"end":"middle"}">${new Date(x).toLocaleDateString("th-TH",{day:"numeric",month:"short"})}</text>`}
+    const nt=Math.min(4,pts.length);for(let i=0;i<nt;i++){const x=x0+(x1-x0)*(nt===1?.5:i/(nt-1));g+=`<text class="tx" x="${sx(x)}" y="${H-5}" text-anchor="${i===0&&nt>1?"start":i===nt-1&&nt>1?"end":"middle"}">${new Date(x).toLocaleDateString((window.NF_LOC||"th-TH"),{day:"numeric",month:"short"})}</text>`}
     if(o.band){const a=sy(o.band[1]),b=sy(o.band[0]);g+=`<rect x="${ml}" y="${a}" width="${W-ml-mr}" height="${b-a}" fill="rgba(212,242,58,.08)"/><text class="tx" x="${W-mr-4}" y="${a+12}" text-anchor="end" style="fill:#D4F23A">เป้าหมาย</text>`}
     const c=o.color||"#D4F23A",d=pts.map((p,i)=>(i?"L":"M")+sx(p.x).toFixed(1)+","+sy(p.y).toFixed(1)).join("");
     const area=`M${sx(pts[0].x)},${H-mb}`+d.replace(/^M/,"L")+`L${sx(pts[pts.length-1].x)},${H-mb}Z`;
@@ -145,7 +145,7 @@ function lineChart(el,pts,o={}){
     const svg=$("svg",el),tip=$(".tip",el),xh=$(".xh",el);
     const mv=e=>{const r=svg.getBoundingClientRect(),x=e.clientX-r.left;let best=0,bd=1e9;pts.forEach((p,i)=>{const dd=Math.abs(sx(p.x)-x);if(dd<bd){bd=dd;best=i}});const p=pts[best];
       xh.setAttribute("x1",sx(p.x));xh.setAttribute("x2",sx(p.x));xh.setAttribute("visibility","visible");tip.hidden=false;tip.style.left=Math.min(W-60,Math.max(60,sx(p.x)))+"px";tip.style.top=sy(p.y)+"px";
-      tip.textContent=`${new Date(p.x).toLocaleDateString("th-TH",{day:"numeric",month:"short"})} · ${(o.fmt||(v=>fmt(v,1)))(p.y)}${o.unit?" "+o.unit:""}`};
+      tip.textContent=`${new Date(p.x).toLocaleDateString((window.NF_LOC||"th-TH"),{day:"numeric",month:"short"})} · ${(o.fmt||(v=>fmt(v,1)))(p.y)}${o.unit?" "+o.unit:""}`};
     svg.onpointermove=mv;svg.onpointerdown=mv;svg.onpointerleave=()=>{tip.hidden=true;xh.setAttribute("visibility","hidden")};
   };
   charts.set(el,draw);ro.observe(el);draw();
@@ -205,6 +205,7 @@ const parentOf=r=>Object.keys(SUBS).find(k=>SUBS[k].some(s=>s[0]===r))||r;
 const ROUTES=new Set(SIDE.map(s=>s[0]));
 let route="dashboard";
 function drawNav(){
+  const lb=$("#langBtn");if(lb){lb.textContent=window.NF_LANG==="en"?"ไทย":"EN";lb.setAttribute("aria-label",window.NF_LANG==="en"?"เปลี่ยนเป็นภาษาไทย":"Switch to English");lb.onclick=()=>window.setLang&&setLang(window.NF_LANG==="en"?"th":"en")}
   $("#bnav").innerHTML=NAV.map(([k,l,i])=>k==="+"?`<button class="plus" id="qAdd" type="button" aria-label="บันทึกด่วน">${svgI("plus",2.6)}</button>`:`<a href="#${k==="more"?"body":k}" ${parentOf(route)===k?'aria-current="page"':""}>${svgI(i)}${l}</a>`).join("");
   $("#qAdd").onclick=()=>openDlg("บันทึกด่วน",`<div class="qadd"><a href="#nutrition">${svgI("apple")}บันทึกอาหาร</a><a href="#body">${svgI("scale")}บันทึกน้ำหนักและสัดส่วน</a><a href="#workout">${svgI("dumb")}เริ่มฝึกวันนี้</a></div>`,d=>{$$("a",d).forEach(x=>x.addEventListener("click",()=>closeDlg()))});
   $("#side").innerHTML=`<div class="brand"><i>NF</i>NINJA FIT</div>`+SIDE.map(([k,l])=>`<a href="#${k}" ${route===k?'aria-current="page"':""}>${l}</a>`).join("");
@@ -280,7 +281,7 @@ VIEWS.dashboard={html(){
   const kp=(l,v,u,dd="")=>`<div class="kpi"><span class="l">${l}</span><span class="v">${v}<small>${u}</small></span>${dd?`<span class="d">${dd}</span>`:""}</div>`;
   const prog=NF.PROGRAM[new Date().getDay()];
   return `${profileSaved()?"":`<div class="note" style="margin-bottom:12px">ยังไม่ได้บันทึกโปรไฟล์ ค่าที่เห็นเป็นข้อมูลเริ่มต้นจากแผนของคุณ <a href="#settings">ตรวจและบันทึกโปรไฟล์</a></div>`}
-  <div class="hello"><div class="ava" aria-hidden="true">${esc((p.name||"N").trim().charAt(0).toUpperCase())}</div><div class="t"><h1>สวัสดี ${esc(p.name)} 👋</h1><p class="mut sm">${new Date().toLocaleDateString("th-TH",{weekday:"long",day:"numeric",month:"long"})} · พร้อมลุยเป้าหมายวันนี้ไหม</p></div><a class="bell" href="#settings" aria-label="ตั้งค่าการแจ้งเตือน">${svgI("bell")}</a></div>
+  <div class="hello"><div class="ava" aria-hidden="true">${esc((p.name||"N").trim().charAt(0).toUpperCase())}</div><div class="t"><h1>สวัสดี ${esc(p.name)} 👋</h1><p class="mut sm">${new Date().toLocaleDateString((window.NF_LOC||"th-TH"),{weekday:"long",day:"numeric",month:"long"})} · พร้อมลุยเป้าหมายวันนี้ไหม</p></div><a class="bell" href="#settings" aria-label="ตั้งค่าการแจ้งเตือน">${svgI("bell")}</a></div>
   ${(()=>{const sk=streakInfo();return `<div class="streak"><div class="top2"><span class="fl">${svgI("fire",1.8)}</span><div><div class="lb">ฝึกต่อเนื่อง</div><div class="big num">${sk.n} วัน</div></div></div><div class="wkd">${sk.week.map(x=>`<div><span class="${x.now?"now":""}">${x.l}</span><i class="${x.on?"on":x.rest?"rest":""}" aria-label="${x.l} ${x.on?"ฝึกแล้ว":x.rest?"วันพัก":"ยังไม่ฝึก"}">${x.on?svgI("check",3):""}</i></div>`).join("")}</div></div>`})()}
   <div class="sec"><h2>แผนวันนี้</h2><a href="#workout">ดูทั้งหมด</a></div>
   ${prog.type==="train"?`<a class="plan" href="#workout"><span class="art">${svgI("dumb",1.4)}</span>${workoutList().some(w=>w.date===d&&w.completed)?'<span class="chip ok" style="position:relative;align-self:flex-start">ทำแล้ววันนี้</span>':""}<h3>${esc(prog.th)}</h3><span class="mut sm" style="position:relative">${progMuscles(prog).map(esc).join(" · ")}</span><span class="meta"><span>${svgI("clock")}${estMin(prog)} นาที</span><span>${svgI("fire")}≈ ${fmt(kcalEst(estMin(prog)*60,curWeight()))} kcal</span></span><span class="play" aria-hidden="true">${svgI("playT")}</span></a>`:`<a class="plan" href="#workout"><span class="art">${svgI("bed",1.4)}</span><h3>${esc(prog.th)}</h3><span class="mut sm" style="position:relative">${esc(prog.note||"นอน 7–9 ชั่วโมง เดินเบา ๆ ได้")}</span></a>`}
@@ -630,7 +631,7 @@ let anLift=null,anPer="week";
 function perData(){const now=new Date(),W=workoutList().filter(w=>w.completed),kg=curWeight();let bars=[],from,to;
   if(anPer==="week"){const ws=weekStart(now);from=ws;to=new Date(ws);to.setDate(to.getDate()+7);bars=[...Array(7)].map((_,i)=>{const x=new Date(ws);x.setDate(x.getDate()+i);const k=ymd(x);return {label:thDay[x.getDay()],k0:k,k1:k}})}
   else if(anPer==="month"){from=new Date(now.getFullYear(),now.getMonth(),1);to=new Date(now.getFullYear(),now.getMonth()+1,1);const n=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();bars=[...Array(n)].map((_,i)=>{const k=ymd(new Date(now.getFullYear(),now.getMonth(),i+1));return {label:String(i+1),k0:k,k1:k}})}
-  else{from=new Date(now.getFullYear(),0,1);to=new Date(now.getFullYear()+1,0,1);bars=[...Array(12)].map((_,i)=>({label:new Date(2000,i,1).toLocaleDateString("th-TH",{month:"short"}),k0:ymd(new Date(now.getFullYear(),i,1)),k1:ymd(new Date(now.getFullYear(),i+1,0))}))}
+  else{from=new Date(now.getFullYear(),0,1);to=new Date(now.getFullYear()+1,0,1);bars=[...Array(12)].map((_,i)=>({label:new Date(2000,i,1).toLocaleDateString((window.NF_LOC||"th-TH"),{month:"short"}),k0:ymd(new Date(now.getFullYear(),i,1)),k1:ymd(new Date(now.getFullYear(),i+1,0))}))}
   const inP=W.filter(w=>w.date>=ymd(from)&&w.date<ymd(to)),sec=inP.reduce((a,w)=>a+(w.duration||0),0);
   bars.forEach(b=>b.v=kcalEst(inP.filter(w=>w.date>=b.k0&&w.date<=b.k1).reduce((a,w)=>a+(w.duration||0),0),kg));
   const mg={};inP.forEach(w=>(w.exercises||[]).forEach(e=>{const c=NF.CAT[e.id];if(!c)return;const g=MG[c.m[0][0]]||"อื่น ๆ";mg[g]=(mg[g]||0)+e.sets.length}));
@@ -705,7 +706,7 @@ VIEWS.coach={html(){
     if(!sample){$("#cMsg",v).textContent="ใช้ AI ได้เมื่อเข้าสู่ระบบ หรือเปิดแอปใน claude.ai";return}
     coachBusy=true;render();
     const q=($("#cq")||{}).value||"";const data=coachData();
-    const prompt=`You are a careful sports nutritionist and strength coach. Analyse ONLY the JSON data below, which the user recorded. Never invent measurements, results or foods that are not in the data. If something cannot be judged because data is missing, say so in data_gaps and in that section. Every recommendation must include its reason, citing the numbers from the data. Write all text in Thai, plainly and concisely. Output JSON only with this shape:
+    const prompt=`You are a careful sports nutritionist and strength coach. Analyse ONLY the JSON data below, which the user recorded. Never invent measurements, results or foods that are not in the data. If something cannot be judged because data is missing, say so in data_gaps and in that section. Every recommendation must include its reason, citing the numbers from the data. Write all text in ${window.NF_LANG==="en"?"English":"Thai"}, plainly and concisely. Output JSON only with this shape:
 {"summary":string,"sections":[{"topic":string,"finding":string,"reason":string,"action":string}],"eta":{"text":string,"reason":string},"data_gaps":[string]}
 Cover these topics in order (one section each): 1 น้ำหนักและไขมัน, 2 ความก้าวหน้าร่างกาย, 3 พฤติกรรมการกิน, 4 โปรตีนและแคลอรี, 5 ปรับโปรแกรมฝึก, 6 อาหารที่เหมาะสม (use Thai foods; only foods generally known, no brand claims), 7 แนวโน้มการลดไขมัน, 8 ระยะเวลาถึงเป้าหมาย (only from the measured trend; if no trend, say it cannot be estimated yet).
 ${q?"User question: "+q+"\n":""}DATA:
@@ -716,7 +717,7 @@ ${JSON.stringify(data)}`;
     catch(e){coachBusy=false;render();const m=$("#cMsg");if(m)m.textContent=e&&e.code==="rate_limited"?"ใช้งานถี่เกินไป รอสักครู่แล้วลองใหม่":e&&e.code==="not_granted"?"ยังไม่ได้อนุญาตให้ใช้ AI":"วิเคราะห์ไม่สำเร็จ ลองใหม่อีกครั้ง"}
   };
  }};
-function coachCard(c){const r=c.result||{};return `<div class="card coach" style="margin-bottom:10px"><div class="row between"><b>${new Date(c.at).toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"})}</b><button class="btn sm dan" data-cd="${esc(c.id)}" type="button">ลบ</button></div>${c.q?`<p class="sm mut">คำถาม: ${esc(c.q)}</p>`:""}<p>${esc(r.summary)}</p>
+function coachCard(c){const r=c.result||{};return `<div class="card coach" style="margin-bottom:10px"><div class="row between"><b>${new Date(c.at).toLocaleString((window.NF_LOC||"th-TH"),{dateStyle:"medium",timeStyle:"short"})}</b><button class="btn sm dan" data-cd="${esc(c.id)}" type="button">ลบ</button></div>${c.q?`<p class="sm mut">คำถาม: ${esc(c.q)}</p>`:""}<p>${esc(r.summary)}</p>
   ${(r.sections||[]).map(s=>`<div style="border-top:1px solid var(--line);padding-top:10px"><h3>${esc(s.topic)}</h3><p class="sm">${esc(s.finding)}</p><p class="sm mut"><b>เหตุผล:</b> ${esc(s.reason)}</p><p class="sm"><b class="ok">แนะนำ:</b> ${esc(s.action)}</p></div>`).join("")}
   ${r.eta?`<div class="note"><b>ระยะเวลาถึงเป้าหมาย:</b> ${esc(r.eta.text)}<div class="xs mut">${esc(r.eta.reason)}</div></div>`:""}
   ${(r.data_gaps||[]).length?`<p class="xs mut">ข้อมูลที่ยังขาด: ${r.data_gaps.map(esc).join(" · ")}</p>`:""}</div>`}
