@@ -25,7 +25,7 @@ $("#dlgX").onclick=closeDlg;dlg.addEventListener("close",()=>{$("#dlgB").innerHT
 function confirmIn(title,text,okLabel,onOk){openDlg(title,`<p>${esc(text)}</p><div class="row"><button class="btn dan" id="cfOk" type="button">${esc(okLabel)}</button><button class="btn" id="cfNo" type="button">ยกเลิก</button></div>`,b=>{$("#cfOk",b).onclick=async()=>{closeDlg();await onOk()};$("#cfNo",b).onclick=closeDlg})}
 
 /* ---------- store ---------- */
-const COLS=["profile","goals","body","foods","plans","logs","favs","workouts","coach","settings","push"];
+const COLS=["profile","goals","body","foods","plans","logs","favs","workouts","coach","settings","push","band"];
 const S=Object.fromEntries(COLS.map(c=>[c,{}]));
 const Store={mode:"loading",base:null,loaded:new Set(),me:null,queue:{},err:null,
   async init(){
@@ -128,6 +128,7 @@ const SLOTS=[["breakfast","มื้อเช้า"],["lunch","มื้อก�
 const charts=new Map();
 const ro=new ResizeObserver(es=>es.forEach(e=>{const f=charts.get(e.target);f&&f()}));
 function lineChart(el,pts,o={}){
+  const xl=o.xf||(x=>new Date(x).toLocaleDateString((window.NF_LOC||"th-TH"),{day:"numeric",month:"short"}));
   const draw=()=>{
     const W=Math.max(240,el.clientWidth),H=o.h||150,ml=40,mr=10,mt=10,mb=22;
     if(pts.length<1){el.innerHTML=`<div class="empty sm">${esc(o.empty||"ยังไม่มีข้อมูล")}</div>`;return}
@@ -136,16 +137,16 @@ function lineChart(el,pts,o={}){
     let y0=Math.min(...ys),y1=Math.max(...ys);const pd=(y1-y0)*.15||1;y0-=pd;y1+=pd;
     const sx=x=>ml+(W-ml-mr)*(x-x0)/(x1-x0),sy=y=>H-mb-(H-mt-mb)*(y-y0)/(y1-y0);
     let g="";const st=(y1-y0)/3;for(let i=0;i<=3;i++){const v=y0+st*i,y=sy(v);g+=`<line class="gl" x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}"/><text class="tx" x="${ml-6}" y="${y+4}" text-anchor="end">${esc((o.fmt||(v=>fmt(v,1)))(v))}</text>`}
-    const nt=Math.min(4,pts.length);for(let i=0;i<nt;i++){const x=x0+(x1-x0)*(nt===1?.5:i/(nt-1));g+=`<text class="tx" x="${sx(x)}" y="${H-5}" text-anchor="${i===0&&nt>1?"start":i===nt-1&&nt>1?"end":"middle"}">${new Date(x).toLocaleDateString((window.NF_LOC||"th-TH"),{day:"numeric",month:"short"})}</text>`}
+    const nt=Math.min(4,pts.length);for(let i=0;i<nt;i++){const x=x0+(x1-x0)*(nt===1?.5:i/(nt-1));g+=`<text class="tx" x="${sx(x)}" y="${H-5}" text-anchor="${i===0&&nt>1?"start":i===nt-1&&nt>1?"end":"middle"}">${xl(x)}</text>`}
     if(o.band){const a=sy(o.band[1]),b=sy(o.band[0]);g+=`<rect x="${ml}" y="${a}" width="${W-ml-mr}" height="${b-a}" fill="rgba(108,203,69,.1)"/><text class="tx" x="${W-mr-4}" y="${a+12}" text-anchor="end" style="fill:#3B8F1C">เป้าหมาย</text>`}
-    const c=o.color||"#4FAE2E",d=pts.map((p,i)=>(i?"L":"M")+sx(p.x).toFixed(1)+","+sy(p.y).toFixed(1)).join("");
+    const c=o.color||"#4FAE2E",d=pts.map((p,i)=>(i&&!(o.gap&&p.x-pts[i-1].x>o.gap)?"L":"M")+sx(p.x).toFixed(1)+","+sy(p.y).toFixed(1)).join("");
     const area=`M${sx(pts[0].x)},${H-mb}`+d.replace(/^M/,"L")+`L${sx(pts[pts.length-1].x)},${H-mb}Z`;
     const last=pts[pts.length-1];
-    el.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}<path d="${area}" fill="${c}" opacity=".12"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="${pts.length>40?0:3}" fill="${c}"/>`).join("")}<circle cx="${sx(last.x)}" cy="${sy(last.y)}" r="4.5" fill="${c}" stroke="#171A22" stroke-width="2"/><line class="xh" x1="0" x2="0" y1="${mt}" y2="${H-mb}" stroke="#ECEFF5" stroke-opacity=".4" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+    el.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}${o.gap?"":`<path d="${area}" fill="${c}" opacity=".12"/>`}<path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="${pts.length>40?0:3}" fill="${c}"/>`).join("")}<circle cx="${sx(last.x)}" cy="${sy(last.y)}" r="4.5" fill="${c}" stroke="#171A22" stroke-width="2"/><line class="xh" x1="0" x2="0" y1="${mt}" y2="${H-mb}" stroke="#ECEFF5" stroke-opacity=".4" visibility="hidden"/></svg><div class="tip" hidden></div>`;
     const svg=$("svg",el),tip=$(".tip",el),xh=$(".xh",el);
     const mv=e=>{const r=svg.getBoundingClientRect(),x=e.clientX-r.left;let best=0,bd=1e9;pts.forEach((p,i)=>{const dd=Math.abs(sx(p.x)-x);if(dd<bd){bd=dd;best=i}});const p=pts[best];
       xh.setAttribute("x1",sx(p.x));xh.setAttribute("x2",sx(p.x));xh.setAttribute("visibility","visible");tip.hidden=false;tip.style.left=Math.min(W-60,Math.max(60,sx(p.x)))+"px";tip.style.top=sy(p.y)+"px";
-      tip.textContent=`${new Date(p.x).toLocaleDateString((window.NF_LOC||"th-TH"),{day:"numeric",month:"short"})} · ${(o.fmt||(v=>fmt(v,1)))(p.y)}${o.unit?" "+o.unit:""}`};
+      tip.textContent=`${xl(p.x)} · ${(o.fmt||(v=>fmt(v,1)))(p.y)}${o.unit?" "+o.unit:""}`};
     svg.onpointermove=mv;svg.onpointerdown=mv;svg.onpointerleave=()=>{tip.hidden=true;xh.setAttribute("visibility","hidden")};
   };
   charts.set(el,draw);ro.observe(el);draw();
@@ -196,20 +197,20 @@ function exDetail(id,inDlg){const e=NF.EX[id],c=NF.CAT[id];return `<div class="s
   <div class="sm"><b>ผิดบ่อย:</b> ${c.x.map(x=>esc(NF.ERR[x[2]]||x[2])).join(" · ")}</div></div>`}
 
 /* ---------- routing ---------- */
-const IC={caret:"M9 6l6 6-6 6",prog:"M4 19h16M7 15l3-4 3 2 5-7",home:"M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z",dumb:"M2 12h2M20 12h2M6 7v10M18 7v10M4 9v6M20 9v6M6 12h12",plus:"M12 5v14M5 12h14",apple:"M12 7c-1-2-3-3-5-2-3 1-4 5-2 9 1 3 3 5 5 5 1 0 1-.5 2-.5s1 .5 2 .5c2 0 4-2 5-5 2-4 1-8-2-9-2-1-4 0-5 2zM12 7c0-2 1-4 3-4",user:"M12 4a4 4 0 110 8 4 4 0 010-8zM4 21c0-4 4-6 8-6s8 2 8 6",run:"M13 4a2 2 0 110 4 2 2 0 010-4zM7 21l3-6 3 2v4M10 15l1-5 4 2 3 1M8 11l3-1",chart:"M4 20V10M10 20V4M16 20v-7M22 20H2",fire:"M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z",bell:"M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4",clock:"M12 3a9 9 0 110 18 9 9 0 010-18zM12 7v5l3 2",check:"M5 12l5 5 9-10",playT:"M8 5l11 7-11 7z",bed:"M3 18V7M3 13h18v5M21 13a3 3 0 00-3-3h-7v3M7 10.5a1.5 1.5 0 110 .01",scale:"M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM8 9a4 4 0 018 0z"};
+const IC={back:"M19 12H5M11 6l-6 6 6 6",find:"M11 4a7 7 0 110 14 7 7 0 010-14zM16 16l5 5",spark:"M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z",band:"M8 7h8a2 2 0 012 2v6a2 2 0 01-2 2H8a2 2 0 01-2-2V9a2 2 0 012-2zM9 7l.5-4h5L15 7M9 17l.5 4h5l.5-4M10 12h1l1-2 1 3 .5-1h.5",sync:"M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5",save:"M12 4v11M7 11l5 5 5-5M4 20h16",globe:"M12 3a9 9 0 110 18 9 9 0 010-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18",info:"M12 3a9 9 0 110 18 9 9 0 010-18zM12 11v5M12 8v.01",caret:"M9 6l6 6-6 6",prog:"M4 19h16M7 15l3-4 3 2 5-7",home:"M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z",dumb:"M2 12h2M20 12h2M6 7v10M18 7v10M4 9v6M20 9v6M6 12h12",plus:"M12 5v14M5 12h14",apple:"M12 7c-1-2-3-3-5-2-3 1-4 5-2 9 1 3 3 5 5 5 1 0 1-.5 2-.5s1 .5 2 .5c2 0 4-2 5-5 2-4 1-8-2-9-2-1-4 0-5 2zM12 7c0-2 1-4 3-4",user:"M12 4a4 4 0 110 8 4 4 0 010-8zM4 21c0-4 4-6 8-6s8 2 8 6",run:"M13 4a2 2 0 110 4 2 2 0 010-4zM7 21l3-6 3 2v4M10 15l1-5 4 2 3 1M8 11l3-1",chart:"M4 20V10M10 20V4M16 20v-7M22 20H2",fire:"M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z",bell:"M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4",clock:"M12 3a9 9 0 110 18 9 9 0 010-18zM12 7v5l3 2",check:"M5 12l5 5 9-10",playT:"M8 5l11 7-11 7z",bed:"M3 18V7M3 13h18v5M21 13a3 3 0 00-3-3h-7v3M7 10.5a1.5 1.5 0 110 .01",scale:"M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM8 9a4 4 0 018 0z"};
 const svgI=(k,w=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 const NAV=[["dashboard","หน้าหลัก","home"],["workout","ฝึก","dumb"],["analytics","ความคืบหน้า","prog"],["nutrition","อาหาร","apple"],["more","โปรไฟล์","user"]];
-const SUBS={nutrition:[["nutrition","โภชนาการวันนี้"],["meals","แผนอาหาร 7 วัน"],["foods","ฐานข้อมูลอาหาร"]],workout:[["workout","ตารางฝึก"],["library","คลังท่า"],["history","ประวัติการฝึก"]],more:[["body","ร่างกาย"],["coach","โค้ช AI"],["settings","โปรไฟล์และตั้งค่า"]]};
-const SIDE=[["dashboard","Dashboard"],["body","Body Tracker"],["nutrition","Nutrition"],["meals","Meal Planner"],["foods","Food Database"],["workout","Workout"],["library","Exercise Library"],["history","Workout History"],["analytics","Analytics"],["coach","AI Coach"],["settings","Settings"]];
+const SUBS={nutrition:[["nutrition","โภชนาการวันนี้"],["meals","แผนอาหาร 7 วัน"],["foods","ฐานข้อมูลอาหาร"]],workout:[["workout","ตารางฝึก"],["library","คลังท่า"],["history","ประวัติการฝึก"]],more:[["profile"],["body"],["coach"],["band"],["settings"],["reminders"],["data"]]};
+const SIDE=[["dashboard","Dashboard"],["body","Body Tracker"],["nutrition","Nutrition"],["meals","Meal Planner"],["foods","Food Database"],["workout","Workout"],["library","Exercise Library"],["history","Workout History"],["analytics","Analytics"],["band","Band"],["coach","AI Coach"],["profile","Profile"]];
 const parentOf=r=>Object.keys(SUBS).find(k=>SUBS[k].some(s=>s[0]===r))||r;
-const ROUTES=new Set(SIDE.map(s=>s[0]));
+const ROUTES=new Set([...SIDE.map(s=>s[0]),"settings","reminders","data"]);
 let route="dashboard";
 function drawNav(){
   const lb=$("#langBtn");if(lb){lb.textContent=window.NF_LANG==="en"?"ไทย":"EN";lb.setAttribute("aria-label",window.NF_LANG==="en"?"เปลี่ยนเป็นภาษาไทย":"Switch to English");lb.onclick=()=>window.setLang&&setLang(window.NF_LANG==="en"?"th":"en")}
-  $("#bnav").innerHTML=NAV.map(([k,l,i])=>k==="+"?`<button class="plus" id="qAdd" type="button" aria-label="บันทึกด่วน">${svgI("plus",2.6)}</button>`:`<a href="#${k==="more"?"body":k}" ${parentOf(route)===k?'aria-current="page"':""}>${svgI(i)}${l}</a>`).join("");
-  $("#side").innerHTML=`<div class="brand"><i>NF</i>NINJA FIT</div>`+SIDE.map(([k,l])=>`<a href="#${k}" ${route===k?'aria-current="page"':""}>${l}</a>`).join("");
+  $("#bnav").innerHTML=NAV.map(([k,l,i])=>k==="+"?`<button class="plus" id="qAdd" type="button" aria-label="บันทึกด่วน">${svgI("plus",2.6)}</button>`:`<a href="#${k==="more"?"profile":k}" ${parentOf(route)===k?'aria-current="page"':""}>${svgI(i)}${l}</a>`).join("");
+  $("#side").innerHTML=`<div class="brand"><i>NF</i>NINJA FIT</div>`+SIDE.map(([k,l])=>`<a href="#${k}" ${route===k||(k==="profile"&&["settings","reminders","data"].includes(route))?'aria-current="page"':""}>${l}</a>`).join("");
 }
-function subnav(){const p=parentOf(route),s=SUBS[p];return s?`<nav class="sub">${s.map(([k,l])=>`<a href="#${k}" ${route===k?'aria-current="page"':""}>${l}</a>`).join("")}</nav>`:""}
+function subnav(){const p=parentOf(route),s=SUBS[p];if(p==="more")return route==="profile"?"":`<a class="pback" href="#profile"><i>${svgI("back")}</i>โปรไฟล์</a>`;return s?`<nav class="sub">${s.map(([k,l])=>`<a href="#${k}" ${route===k?'aria-current="page"':""}>${l}</a>`).join("")}</nav>`:""}
 window.addEventListener("hashchange",()=>{if(dlg.open)closeDlg();const h=location.hash.slice(1);route=ROUTES.has(h)?h:"dashboard";render();window.scrollTo(0,0)});
 
 let pending=false,tmr=0;
@@ -227,7 +228,7 @@ function render(){
   const fn=VIEWS[route]||VIEWS.dashboard;
   const keepY=window.scrollY;
   $("#view").innerHTML=subnav()+fn.html();
-  if(route==="settings"&&Store.mode==="firebase"){$("#view").insertAdjacentHTML("afterbegin",`<div class="card" style="margin-bottom:12px"><div class="row between"><div><h3>บัญชี</h3><p class="sm mut">${esc(Store.user.email||"")}</p></div><button class="btn sm" id="fbOut" type="button">ออกจากระบบ</button></div></div>`);$("#fbOut").onclick=()=>confirmIn("ออกจากระบบ?","ข้อมูลยังอยู่ในบัญชี เข้าสู่ระบบอีกครั้งเพื่อใช้ต่อ","ออกจากระบบ",()=>Store.signOut())}
+  if(route==="profile"&&Store.mode==="firebase"){$("#view").insertAdjacentHTML("beforeend",`<div class="card" style="border-radius:26px"><div class="row between"><div><h3>บัญชี</h3><p class="sm mut">${esc(Store.user.email||"")}</p></div><button class="btn sm" id="fbOut" type="button">ออกจากระบบ</button></div></div>`);$("#fbOut").onclick=()=>confirmIn("ออกจากระบบ?","ข้อมูลยังอยู่ในบัญชี เข้าสู่ระบบอีกครั้งเพื่อใช้ต่อ","ออกจากระบบ",()=>Store.signOut())}
   fn.mount&&fn.mount($("#view"));
   window.scrollTo(0,keepY);
 }
@@ -280,7 +281,7 @@ VIEWS.dashboard={html(){
   const kp=(l,v,u,dd="")=>`<div class="kpi"><span class="l">${l}</span><span class="v">${v}<small>${u}</small></span>${dd?`<span class="d">${dd}</span>`:""}</div>`;
   const prog=NF.PROGRAM[new Date().getDay()];
   return `${profileSaved()?"":`<div class="note" style="margin-bottom:12px">ยังไม่ได้บันทึกโปรไฟล์ ค่าที่เห็นเป็นข้อมูลเริ่มต้นจากแผนของคุณ <a href="#settings">ตรวจและบันทึกโปรไฟล์</a></div>`}
-  <div class="hello"><div class="ava" aria-hidden="true">${esc((p.name||"N").trim().charAt(0).toUpperCase())}</div><div class="t"><h1>${(h=>h<12?"สวัสดีตอนเช้า":h<17?"สวัสดีตอนบ่าย":"สวัสดีตอนเย็น")(new Date().getHours())}, ${esc(p.name)} 👋</h1><p class="mut sm">${new Date().toLocaleDateString((window.NF_LOC||"th-TH"),{weekday:"long",day:"numeric",month:"long"})} · พร้อมลุยเป้าหมายวันนี้ไหม</p></div><button class="bell" id="qAdd" type="button" aria-label="บันทึกด่วน">${svgI("plus",2.4)}</button><a class="bell" href="#settings" aria-label="ตั้งค่าการแจ้งเตือน">${svgI("bell")}</a></div>
+  <div class="hello"><div class="ava" aria-hidden="true">${esc((p.name||"N").trim().charAt(0).toUpperCase())}</div><div class="t"><h1>${(h=>h<12?"สวัสดีตอนเช้า":h<17?"สวัสดีตอนบ่าย":"สวัสดีตอนเย็น")(new Date().getHours())}, ${esc(p.name)} 👋</h1><p class="mut sm">${new Date().toLocaleDateString((window.NF_LOC||"th-TH"),{weekday:"long",day:"numeric",month:"long"})} · พร้อมลุยเป้าหมายวันนี้ไหม</p></div><button class="bell" id="qAdd" type="button" aria-label="บันทึกด่วน">${svgI("plus",2.4)}</button><a class="bell" href="#reminders" aria-label="ตั้งค่าการแจ้งเตือน">${svgI("bell")}</a></div>
   ${(()=>{const trainDays=[0,1,2,3,4,5,6].filter(x=>NF.PROGRAM[x].type==="train"),plan=trainDays.length||p.days,
      done=ws.length,secs=ws.reduce((s0,w)=>s0+(w.duration||0),0),planMin=trainDays.reduce((s0,x)=>s0+estMin(NF.PROGRAM[x]),0)||1,
      r1=Math.min(1,done/plan),r2=Math.min(1,e.kcal/(t.kcal||1)),r3=Math.min(1,secs/60/planMin),pct=Math.round((r1+r2+r3)/3*100),
@@ -292,6 +293,7 @@ VIEWS.dashboard={html(){
     <a href="#analytics"><span class="ic">${svgI("clock")}</span><span><small>เวลาฝึก</small><b class="num">${hm(secs)} / ${Math.round(planMin/60)}ชม.</b></span>${svgI("caret")}</a></div></div>
    <div class="wkd">${sk.week.map(x=>`<div><span class="${x.now?"now":""}">${x.l}</span><i class="${x.on?"on":x.rest?"rest":""}" aria-label="${x.l} ${x.on?"ฝึกแล้ว":x.rest?"วันพัก":"ยังไม่ฝึก"}">${x.on?svgI("check",3):""}</i></div>`).join("")}</div>
    <p class="xs" style="margin:10px 0 0;color:#9AA096">ฝึกต่อเนื่อง ${sk.n} วัน</p></div>`})()}
+  ${bandHome.html()}
   <div class="sec"><h2>แนะนำสำหรับคุณ</h2><a href="#workout">ดูทั้งหมด</a></div>
   <div class="rec">${(()=>{const out=[];for(let i=0;i<7&&out.length<4;i++){const x=(new Date().getDay()+i)%7,pr=NF.PROGRAM[x];if(pr.type!=="train")continue;out.push([x,pr,i])}
     return out.map(([x,pr,i])=>`<button class="rc" type="button" data-wd="${x}"><span class="art">${svgI("dumb",1.3)}</span><span class="pill">${i===0?"วันนี้":i===1?"พรุ่งนี้":thDay[x]}</span><b>${esc(pr.th)}</b><small>${estMin(pr)} นาที · ${pr.ex.length} ท่า</small><span class="pb">${svgI("playT")}</span></button>`).join("")})()}</div>
@@ -325,6 +327,7 @@ VIEWS.dashboard={html(){
    <div class="card"><h3>ปริมาณการฝึกต่อครั้ง (กก. × ครั้ง)</h3><div class="chart" id="cV"></div></div>
   </div>`},
  mount(){
+  bandHome.mount();
   const qa=$("#qAdd");if(qa)qa.onclick=()=>openDlg("บันทึกด่วน",`<div class="qadd"><a href="#nutrition">${svgI("apple")}บันทึกอาหาร</a><a href="#body">${svgI("scale")}บันทึกน้ำหนักและสัดส่วน</a><a href="#workout">${svgI("dumb")}เริ่มฝึกวันนี้</a></div>`,d=>{$$("a",d).forEach(x=>x.addEventListener("click",()=>closeDlg()))});
   $$("[data-wd]").forEach(b=>b.onclick=()=>{wDay=+b.dataset.wd;location.hash="#workout"});
   const p=prof(),ws=series("weight");
@@ -770,8 +773,8 @@ const Push={
 if("serviceWorker" in navigator&&location.protocol==="https:"&&!window.claude)navigator.serviceWorker.register("/sw.js").catch(()=>{});
 VIEWS.settings={html(){
   const p=prof(),R=rem();
-  return `<h1 style="margin-bottom:12px">โปรไฟล์และตั้งค่า</h1>
-  <form class="card" id="pf" novalidate><h2>ข้อมูลส่วนตัว</h2>
+  return `<h1 style="margin-bottom:12px">${{settings:"ข้อมูลส่วนตัว",reminders:"การแจ้งเตือน",data:"ข้อมูลและสำรองข้อมูล"}[route]}</h1>
+  <form class="card" id="pf" novalidate ${route==="settings"?"":"hidden"}>
    <div class="fgrid">
     <div class="field"><label for="p_name">ชื่อ</label><input id="p_name" maxlength="40" value="${esc(p.name)}"></div>
     <div class="field"><label for="p_age">อายุ (ปี)</label><input id="p_age" type="number" inputmode="numeric" min="14" max="90" value="${p.age}"></div>
@@ -788,16 +791,16 @@ VIEWS.settings={html(){
    </div>
    <div class="field"><label for="p_focus">เป้าหมายรูปร่าง</label><textarea id="p_focus" rows="2" maxlength="300">${esc(p.focus)}</textarea></div>
    <p class="alert" id="pErr" hidden></p><div class="row"><button class="btn pri" type="submit">บันทึกโปรไฟล์</button>${profileSaved()?"":'<span class="chip warn">ยังไม่บันทึก</span>'}</div></form>
-  <div class="card" style="margin-top:12px"><h2>การแจ้งเตือน</h2><p class="sm mut">แอปเตือนบนหน้าจอได้เมื่อเปิดหน้านี้อยู่ ถ้าต้องการเตือนบนมือถือแม้ปิดแอป ให้ดาวน์โหลดไฟล์ปฏิทิน (.ics) ไปเปิดในแอปปฏิทิน</p>
+  <div class="card" ${route==="reminders"?"":"hidden"}><p class="sm mut">แอปเตือนบนหน้าจอได้เมื่อเปิดหน้านี้อยู่ ถ้าต้องการเตือนบนมือถือแม้ปิดแอป ให้ดาวน์โหลดไฟล์ปฏิทิน (.ics) ไปเปิดในแอปปฏิทิน</p>
    <div class="list">${Object.entries(R).map(([k,r])=>`<div class="li"><label class="grow row" style="gap:10px;cursor:pointer"><input type="checkbox" id="rm_${k}" data-ron="${k}" ${r.on?"checked":""} style="width:22px;min-height:22px"> ${esc(r.l)}</label><input type="time" id="rt_${k}" data-rt="${k}" value="${esc(r.t)}" style="width:120px"></div>`).join("")}</div>
    ${Store.mode==="firebase"?`<div class="note"><b>แจ้งเตือนบนมือถือ</b> ${Push.mine()?`<span class="chip ok">เปิดอยู่บนเครื่องนี้</span>`:`<span class="chip">ยังไม่เปิดบนเครื่องนี้</span>`}<p class="sm" style="margin:6px 0">เตือนตามเวลาด้านบนแม้ปิดแอป (คลาดได้ไม่เกินราว 30 นาที) ${Push.ios()&&!Push.standalone()?"· บน iPhone ต้องกด แชร์ › เพิ่มไปยังหน้าจอโฮม แล้วเปิดจากไอคอนก่อน":""}</p><div class="row">${Push.mine()?`<button class="btn sm" id="pTest" type="button">ส่งทดสอบ</button><button class="btn sm dan" id="pOff" type="button">ปิดบนเครื่องนี้</button>`:`<button class="btn pri sm" id="pOn" type="button">เปิดแจ้งเตือนบนมือถือ</button>`}</div></div>`:""}
    <div class="row"><button class="btn" id="ics" type="button">ดาวน์โหลดไฟล์ปฏิทิน (.ics)</button></div></div>
-  <div class="card" style="margin-top:12px"><h2>ข้อมูลและสำรองข้อมูล</h2>
+  <div class="card" ${route==="data"?"":"hidden"}>
    <p class="sm mut">${Store.mode==="db"?"เข้าสู่ระบบด้วยบัญชี Claude · ข้อมูลเก็บในพื้นที่ส่วนตัวของบัญชีคุณ ผู้อื่นรวมถึงคนที่คุณแชร์หน้านี้ให้ อ่านข้อมูลนี้ไม่ได้ · รูป progress อยู่ในเครื่องนี้เท่านั้น":"ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น"}</p>
    <div class="row"><button class="btn" data-csv="body" type="button">CSV ร่างกาย</button><button class="btn" data-csv="meals" type="button">CSV การกิน</button><button class="btn" data-csv="workouts" type="button">CSV การฝึก</button><button class="btn" id="bk" type="button">สำรองข้อมูล (.json)</button></div>
    <div class="field"><label for="rs">กู้คืนจากไฟล์สำรอง (.json) · เพิ่มเฉพาะรายการที่ยังไม่มี ไม่เขียนทับข้อมูลเดิม</label><input id="rs" type="file" accept=".json,application/json"></div>
    <p class="xs mut">ข้อมูลแยกเป็นชุด: Users (โปรไฟล์), BodyMeasurements, ProgressPhotos (ในเครื่อง), NutritionGoals, FoodDatabase, MealLogs, MealPlans, WorkoutPlans (ตารางในแอป), Exercises, WorkoutLogs + WorkoutSets, ProgressHistory, CoachRecommendations ทั้งหมดผูกกับบัญชีของคุณ</p></div>
-  <p class="xs mut" style="margin-top:12px">หุ่น 3 มิติ: talktofit-3d-exercises (MIT) · gym3d (MIT) · three.js (MIT) · <a href="licenses.txt" target="_blank" rel="noopener">สัญญาอนุญาต</a></p>`},
+  <p class="xs mut" style="margin-top:12px" ${route==="data"?"":"hidden"}>หุ่น 3 มิติ: talktofit-3d-exercises (MIT) · gym3d (MIT) · three.js (MIT) · <a href="licenses.txt" target="_blank" rel="noopener">สัญญาอนุญาต</a></p>`},
  mount(v){
   $("#pf",v).onsubmit=async e=>{e.preventDefault();const g=i=>$("#"+i,v).value,n=i=>+g(i),err=$("#pErr",v);
     const rec={name:g("p_name").trim()||"NINJA",age:n("p_age"),sex:g("p_sex"),height:n("p_h"),startWeight:n("p_sw"),startDate:g("p_sd")||today(),days:n("p_days"),maxMin:n("p_max"),targetW:[n("p_tw0"),n("p_tw1")],targetBF:[n("p_tb0"),n("p_tb1")],focus:g("p_focus").trim(),updated:Date.now()};
@@ -813,6 +816,7 @@ VIEWS.settings={html(){
   $("#bk",v).onclick=()=>{const o={app:"NINJA FIT",version:1,exported:new Date().toISOString()};COLS.forEach(c=>o[c]=S[c]);download(`ninjafit-backup-${today()}.json`,JSON.stringify(o,null,1),"ไฟล์สำรอง")};
   $("#rs",v).onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=="NINJA FIT")throw 0;let n=0;for(const c of COLS){for(const [id,d] of Object.entries(o[c]||{})){if(!S[c][id]&&d&&typeof d==="object"){await Store.put(c,id,d);n++}}}toast(`กู้คืนแล้ว ${n} รายการ (ข้อมูลเดิมไม่ถูกเขียนทับ)`)}catch(x){toast("ไฟล์นี้ไม่ใช่ไฟล์สำรองของ NINJA FIT")}e.target.value=""};
  }};
+VIEWS.reminders=VIEWS.data=VIEWS.settings;
 const csvRow=a=>a.map(x=>{const s=String(x??"");return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s}).join(",");
 function csv(k){
   if(k==="body")return [csvRow(["date","weight_kg","waist_cm","chest_cm","arm_cm","hip_cm","thigh_cm","bodyfat_pct"]),...bodyList().map(m=>csvRow([m.date,m.weight,m.waist,m.chest,m.arm,m.hip,m.thigh,m.bf]))].join("\n");
@@ -837,6 +841,169 @@ async function download(name,text,label){
 }
 function showCopy(name,text){openDlg(name,`<p class="sm mut">ดาวน์โหลดไฟล์ไม่ได้ในมุมมองนี้ คัดลอกข้อความด้านล่างไปบันทึกเป็นไฟล์แทน</p><textarea rows="10" readonly id="cpt">${esc(text.replace(/^\ufeff/,""))}</textarea><button class="btn pri" id="cpb" type="button">คัดลอก</button>`,d=>{$("#cpb",d).onclick=()=>{const t=$("#cpt",d);navigator.clipboard.writeText(t.value).then(()=>toast("คัดลอกแล้ว"),()=>{t.select();toast("เลือกข้อความแล้ว กดคัดลอกเอง")})}})}
 
+/* ---------- band: steps and heart rate pasted from the HK50 app ---------- */
+const BAND_APP="http://localhost:8350/app/";
+let bDay=today(),bPicked=false;
+const bandDays=()=>Object.values(S.band).filter(d=>d&&d.date);
+const bandInfo=()=>S.settings.band||{};
+const bandGoal=()=>bandInfo().goal||10000;
+const hhmm=m=>`${pad(Math.floor(m/60))}:${pad(m%60)}`;
+/* Checks pasted text and keeps only known fields with sane values. Throws an Error with a message for the user. */
+function readBand(text){
+  let o;try{o=JSON.parse(String(text).trim())}catch(e){throw new Error("ข้อความนี้ไม่ใช่ข้อมูลจากแอพ HK50 หรือคัดลอกมาไม่ครบ")}
+  if(!o||o.app!=="HK50"||o.v!==1||!o.days||typeof o.days!=="object")throw new Error("ข้อความนี้ไม่ใช่ข้อมูลจากแอพ HK50 หรือคัดลอกมาไม่ครบ");
+  const num=(v,max)=>typeof v==="number"&&isFinite(v)&&v>=0&&v<=max?Math.round(v):null,days=[];
+  for(const [date,d] of Object.entries(o.days)){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||ymd(parseYmd(date))!==date||date>today()||!d||typeof d!=="object")continue;
+    const steps=num(d.steps,2e5);if(steps==null)continue;
+    const hours=Array.isArray(d.hours)&&d.hours.length===24&&d.hours.every(h=>num(h,5e4)!=null)?d.hours.map(Math.round):null;
+    const hr=(Array.isArray(d.hr)?d.hr:[]).filter(p=>p&&num(p.minute,1439)!=null&&p.bpm>=25&&p.bpm<=250).map(p=>({minute:Math.round(p.minute),bpm:Math.round(p.bpm)})).sort((a,b)=>a.minute-b.minute).slice(0,288);
+    if(!steps&&!hr.length)continue;
+    days.push({date,steps,metres:num(d.metres,3e5),kcal:num(d.kcal,2e4),minutes:num(d.minutes,1440),hours,hr});
+  }
+  if(!days.length)throw new Error("ไม่มีวันที่มีก้าวหรือชีพจรในข้อมูลนี้ เชื่อมต่อสายรัดในแอพ HK50 แล้วส่งใหม่");
+  const at=num(o.at,Date.now()+DAY)||Date.now(),battery=num(o.battery,100),goal=num(o.goal,5e4);
+  return {at,battery,goal:goal>=1000?goal:null,days};
+}
+/* An older copy never lowers a day that is already saved. */
+function mergeBand(old,d){
+  if(!old)return d;
+  const base=old.steps>d.steps?old:d;
+  return {date:d.date,steps:base.steps,metres:base.metres??null,kcal:base.kcal??null,hours:base.hours??null,minutes:base.minutes??old.minutes??d.minutes??null,hr:(old.hr||[]).length>d.hr.length?old.hr:d.hr};
+}
+async function importBand(text){
+  const o=readBand(text);let n=0;
+  for(const d of o.days){const old=S.band[d.date],m=mergeBand(old,d);if(old&&JSON.stringify(mergeBand(old,old))===JSON.stringify(m))continue;await Store.put("band",d.date,m);n++}
+  const was=bandInfo();
+  if(!(was.at>o.at))await Store.put("settings","band",{at:o.at,battery:o.battery??was.battery??null,goal:o.goal??was.goal??null});
+  if(!bPicked)bDay=today() in S.band?today():o.days.map(d=>d.date).sort().pop();
+  return n;
+}
+/* Home page: what the band recorded. Connecting and pasting live under Profile (#band). */
+const bandHome={html(){
+  const i=bandInfo(),head=`<div class="sec"><h2>ก้าวและชีพจร</h2><a href="#band">${bandDays().length?"อัปเดตข้อมูล":"เชื่อมสายรัด"}</a></div>`;
+  if(!bandDays().length)return `${head}<div class="card" style="margin-bottom:22px"><p class="sm mut">ยังไม่มีข้อมูลจากสายรัด เชื่อมได้ที่ โปรไฟล์ › สายรัด</p></div>`;
+  const d=S.band[bDay],g=bandGoal(),v=(d&&d.hr||[]).map(p=>p.bpm),pct=d?Math.round(d.steps/g*100):0;
+  const kp=(l,x,u)=>`<div class="kpi"><span class="l">${l}</span><span class="v">${x}<small>${u}</small></span></div>`;
+  return `${head}<div style="margin-bottom:22px">
+  <div class="day7" style="margin-bottom:12px">${[...Array(7)].map((_,k)=>{const x=new Date();x.setDate(x.getDate()-6+k);const id=ymd(x),r=S.band[id];return `<button type="button" data-bd="${id}" class="${id===bDay?"on":""}" aria-pressed="${id===bDay}"><span class="mut">${thDay[x.getDay()]}</span><b>${x.getDate()}</b><span class="xs num">${r?fmt(r.steps/1000,1)+"k":"–"}</span></button>`}).join("")}</div>
+  <div class="card" style="margin-bottom:12px"><div class="row between"><h2>ก้าว · ${thDate(bDay)}</h2><span class="chip ${pct>=100?"ok":""}">${d?pct+"%":"ยังไม่มีข้อมูล"}</span></div>
+   <div class="kpi" style="border:0;padding:0"><span class="v" style="font-size:2.2rem">${d?fmt(d.steps):"–"}<small>/ ${fmt(g)} ก้าว</small></span></div>${pctBar(d?d.steps:0,g,pct>=100?"ok":"")}</div>
+  <div class="grid g2 g4" style="margin-bottom:12px">
+   ${kp("ระยะทาง",d&&d.metres!=null?fmt(d.metres/1000,2):"–","กม.")}
+   ${kp("แคลอรีที่ใช้ (ประมาณ)",d&&d.kcal!=null?fmt(d.kcal):"–","kcal")}
+   ${kp("ชีพจรเฉลี่ย",v.length?fmt(v.reduce((a,b)=>a+b,0)/v.length):"–","bpm")}
+   ${kp("ชีพจรต่ำสุด–สูงสุด",v.length?`${Math.min(...v)}–${Math.max(...v)}`:"–","bpm")}
+  </div>
+  <div class="grid gm2">
+   <div class="card"><h3>ก้าวรายชั่วโมง</h3><div class="chart" id="bdH"></div></div>
+   <div class="card"><h3>ชีพจรทั้งวัน (bpm)</h3><div class="chart" id="bdR"></div></div>
+  </div>
+  ${i.at?`<p class="xs mut" style="margin-top:8px">ข้อมูลจากสายรัดเมื่อ ${bandAt(i.at)}</p>`:""}</div>`},
+ mount(){
+  $$("[data-bd]").forEach(b=>b.onclick=()=>{bDay=b.dataset.bd;bPicked=bDay!==today();render()});
+  if(!$("#bdH"))return;
+  const d=S.band[bDay],t0=parseYmd(bDay).getTime();
+  barChart($("#bdH"),(d&&d.hours||[]).map((x,h)=>({label:String(h),v:x})),{unit:"ก้าว",empty:"ไม่มีก้าวรายชั่วโมงของวันนี้"});
+  lineChart($("#bdR"),(d&&d.hr||[]).map(p=>({x:t0+p.minute*6e4,y:p.bpm})),{unit:"bpm",color:"#C92A2A",gap:45*6e4,fmt:x=>fmt(x),xf:x=>{const c=new Date(x);return hhmm(c.getHours()*60+c.getMinutes())},empty:"ไม่มีชีพจรที่บันทึกของวันนี้"});
+ }};
+const bandAt=t=>new Date(t).toLocaleString((window.NF_LOC||"th-TH"),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+/* Band sync, two ways. On the web: Web Bluetooth (ble/read.js), Chrome on Mac, Windows or Android; Chrome asks which
+   band once per visit, then the page reads it again by itself while open. As the Claude artifact installed as a Mac app:
+   it starts HK50 Reader, which writes one JSON file. Both give the same JSON, checked and merged by importBand. */
+const READER='open -g -W ~/"BA/hk50-band/HK50 Reader.app"',READER_OUT="~/Library/Application Support/HK50 Reader/latest.json";
+const BSERR={"not-found":"หาสายรัดไม่เจอ วางสายรัดใกล้เครื่องนี้ ถ้า QWatch Pro บนมือถือต่ออยู่ ให้ปิดบลูทูธมือถือก่อน","bluetooth-off":"บลูทูธของ Mac ปิดอยู่ เปิดแล้วซิงก์ใหม่",denied:"HK50 Reader ยังไม่ได้สิทธิ์บลูทูธ เปิดได้ที่ การตั้งค่าระบบ › ความเป็นส่วนตัว › บลูทูธ",noreader:"เปิด HK50 Reader ไม่ได้ ตรวจว่าโฟลเดอร์ BA/hk50-band ยังอยู่ที่เดิม",perm:"ยังไม่ได้อนุญาตให้แอพนี้เรียกโปรแกรมบน Mac",cancelled:"ยังไม่ได้เลือกสายรัด ถ้าไม่เห็น HK50 ในรายการ ให้ปิดบลูทูธมือถือแล้วลองใหม่"};
+const BandSync={api:null,ble:null,dev:null,install:null,inst:"unavailable",perm:"unavailable",busy:false,err:"",tried:0,
+  auto:()=>lget("nf.bandauto",true),
+  async init(){
+    if(!window.claude){
+      if(!navigator.bluetooth)return;
+      try{this.ble=await import("./ble/read.js")}catch(e){return}
+      this.dev=await this.ble.known();this.tick();setInterval(()=>this.tick(),3000);return schedule();
+    }
+    let d=null;try{d=window.claude&&claude.use?await claude.use("desktop"):null}catch(e){}
+    if(!d)return;
+    if(!d.fs){this.install=d.install;try{this.inst=await d.install.state()}catch(e){}schedule();return}
+    this.api=d;d.app.dock.setIcon(nfIcon()).catch(()=>{});
+    this.tick();setInterval(()=>this.tick(),3000);
+  },
+  async tick(){
+    let p="unavailable";if(this.ble)p=this.dev?"granted":"prompt";else try{p=await this.api.permissions.state("full-access")}catch(e){}
+    if(p!==this.perm){this.perm=p;schedule()}
+    if(p==="granted"&&this.auto()&&!this.busy&&Store.ready()&&Date.now()-this.tried>(this.err?10:30)*6e4)this.run();
+  },
+  async run(){
+    if(this.busy||!(this.api||this.ble)||!Store.ready())return;
+    this.busy=true;this.err="";this.tried=Date.now();schedule();
+    try{
+      if(this.ble){const r=await this.ble.read(this.dev);this.dev=r.device;await importBand(r.text)}else{
+      const r=await this.api.childProcess.exec(READER,{timeout:100000});
+      const t=await this.api.fs.readFile(READER_OUT,"utf8").catch(()=>""),o=t?JSON.parse(t):{};
+      if(!(o.at>=this.tried))throw new Error(r.code?"noreader":"none");
+      if(o.error)throw new Error(o.error);
+      await importBand(t)}
+    }catch(e){const m=String(e&&e.message||"");this.err=BSERR[m]||(m.startsWith("EPERM")?BSERR.perm:"อ่านสายรัดไม่สำเร็จ ลองซิงก์ใหม่อีกครั้ง")}
+    this.busy=false;if(this.ble)this.perm=this.dev?"granted":"prompt";else try{this.perm=await this.api.permissions.state("full-access")}catch(e){}
+    schedule();
+  },
+  async press(){
+    if(this.ble)return this.run();
+    if(this.api){if(this.perm==="denied"){try{await this.api.permissions.manage()}catch(e){}return this.tick()}return this.run()}
+    if(this.inst==="installed"&&this.install.open)return this.install.open().catch(()=>{});
+    if(this.inst==="available"){try{const r=await this.install.request();if(r==="installed")this.inst=r}catch(e){toast("ติดตั้งไม่สำเร็จ ลองอีกครั้ง")}return schedule()}
+    location.hash="band";
+  },
+  label(){return this.ble?(this.busy?"กำลังซิงก์…":this.dev?"ซิงก์เลย":"เชื่อมสายรัด"):this.api?(this.busy?"กำลังซิงก์…":this.perm==="denied"?"เปิดสิทธิ์":this.perm==="granted"?"ซิงก์เลย":"เริ่มซิงก์"):this.inst==="installed"&&this.install.open?"เปิดแอพ":this.inst==="available"?"ติดตั้งแอพ":"ดูวิธีเชื่อม"},
+  note(){return this.err||(this.ble?(this.dev?(this.auto()?"ซิงก์เองทุก 30 นาทีขณะเปิดหน้านี้":"ปิดการซิงก์อัตโนมัติอยู่"):"กดเชื่อมแล้วเลือก HK50 ในรายการที่เบราว์เซอร์แสดง"):!window.claude?"เบราว์เซอร์นี้ต่อสายรัดไม่ได้ ซิงก์จาก Chrome บน Mac หรือ Android แล้วข้อมูลจะมาแสดงที่นี่":this.api?(this.perm==="granted"?(this.auto()?"ซิงก์เองทุก 30 นาทีขณะเปิดแอพนี้":"ปิดการซิงก์อัตโนมัติอยู่"):"กดเริ่มซิงก์แล้วอนุญาตหนึ่งครั้ง จากนั้นแอพอ่านสายรัดให้เอง"):this.inst==="unavailable"?"ข้อมูลอัปเดตเมื่อแอพ NINJA FIT บน Mac อ่านสายรัด":"ใช้แอพ NINJA FIT บน Mac แล้วข้อมูลจะเข้ามาเอง ไม่ต้องคัดลอกวาง")}
+};
+function nfIcon(){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");x.fillStyle="#8EDB5E";x.beginPath();x.roundRect(16,16,224,224,52);x.fill();x.fillStyle="#0D1A05";x.font="800 112px Manrope,system-ui,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("NF",128,136);return c.toDataURL("image/png")}
+/* Dark card shared by the Profile page and the band page. */
+const bandCard=()=>{const i=bandInfo();return `<div class="pro"><span class="st">${svgI("band",1.7)}</span><div class="g"><b>สายรัด HK50</b><p class="${BandSync.err?"er":""}" role="status">${BandSync.note()}</p>${i.at?`<p><span>ซิงก์ล่าสุด</span> ${bandAt(i.at)}${i.battery!=null?` · <span>แบตเตอรี่</span> ${fmt(i.battery)}%`:""}</p>`:""}</div><button type="button" id="bsGo" ${BandSync.busy?"disabled":""}>${BandSync.label()}${svgI("caret")}</button></div>`};
+const mountBandCard=v=>{$("#bsGo",v).onclick=()=>BandSync.press()};
+
+/* Profile: the menu page */
+VIEWS.profile={html(){
+  const p=prof(),en=window.NF_LANG==="en",
+    row=(h,ic,l,x="")=>`<a class="prow" href="${h}">${svgI(ic,1.7)}<span class="g">${l}</span>${x?`<span class="mut sm">${x}</span>`:""}${svgI("caret")}</a>`;
+  return `<div class="phead"><a class="rb" href="#dashboard" aria-label="กลับหน้าหลัก">${svgI("back")}</a><h1>โปรไฟล์</h1><button class="rb" id="pFind" type="button" aria-label="ค้นหาเมนู" aria-expanded="false">${svgI("find")}</button></div>
+  <input id="pQ" type="search" placeholder="ค้นหาเมนู" aria-label="ค้นหาเมนู" autocomplete="off" hidden>
+  <a class="pcard" href="#settings"><span class="ava" aria-hidden="true">${esc((p.name||"N").trim().charAt(0).toUpperCase())}</span><span class="g"><b>${esc(p.name)}</b><span class="mut sm">${Store.mode==="firebase"?esc(Store.user.email||""):`${fmt(p.height)} ซม. · ${fmt(curWeight(),1)} กก.`}</span></span>${svgI("caret")}</a>
+  ${bandCard()}
+  <div class="plist">${row("#settings","user","ข้อมูลส่วนตัว")}${row("#body","scale","ร่างกาย")}${row("#coach","spark","โค้ช AI")}${row("#band","band","สายรัด")}
+   ${BandSync.api||BandSync.ble?`<label class="prow">${svgI("sync",1.7)}<span class="g">ซิงก์สายรัดอัตโนมัติ</span><input type="checkbox" role="switch" class="sw" id="bsAuto" ${BandSync.auto()?"checked":""}></label>`:""}</div>
+  <div class="plist">${row("#reminders","bell","การแจ้งเตือน")}${row("#history","clock","ประวัติการฝึก")}${row("#data","save","ข้อมูลและสำรองข้อมูล")}</div>
+  <div class="plist"><button class="prow" id="pLang" type="button">${svgI("globe",1.7)}<span class="g">ภาษา</span><span class="mut sm">${en?"English":"ไทย"}</span>${svgI("caret")}</button><a class="prow" href="licenses.txt" target="_blank" rel="noopener">${svgI("info",1.7)}<span class="g">สัญญาอนุญาต</span>${svgI("caret")}</a></div>
+  <p class="empty" id="pNone" hidden>ไม่พบเมนูนี้</p>`},
+ mount(v){
+  mountBandCard(v);
+  $("#pLang",v).onclick=()=>window.setLang&&setLang(window.NF_LANG==="en"?"th":"en");
+  const a=$("#bsAuto",v);if(a)a.onchange=()=>{lset("nf.bandauto",a.checked);a.blur();if(a.checked&&(BandSync.api||BandSync.dev))BandSync.run();render()};
+  const q=$("#pQ",v),f=$("#pFind",v),go=()=>{const t=q.value.trim().toLowerCase();let n=0;$$(".prow",v).forEach(r=>{r.hidden=!!t&&!r.textContent.toLowerCase().includes(t);if(!r.hidden)n++});$$(".plist",v).forEach(l=>l.hidden=!$$(".prow",l).some(r=>!r.hidden));$(".pro",v).hidden=$(".pcard",v).hidden=!!t;$("#pNone",v).hidden=n>0};
+  f.onclick=()=>{q.hidden=!q.hidden;f.setAttribute("aria-expanded",String(!q.hidden));if(q.hidden){q.value="";go()}else q.focus()};
+  q.oninput=go;
+ }};
+VIEWS.band={html(){
+  const n=bandDays().length;
+  return `<h1 style="margin-bottom:12px">สายรัด</h1>
+  ${bandCard()}
+  <div class="card" style="margin-bottom:12px"><div class="row between"><h2>${n?"มีข้อมูลจากสายรัดแล้ว":"ยังไม่มีข้อมูลจากสายรัด"}</h2>${n?`<span class="chip"><span>เก็บไว้</span> ${n} <span>วัน</span></span>`:""}</div>
+   ${n?`<div class="row"><a class="btn sm" href="#dashboard">ดูที่หน้าหลัก</a><button class="btn sm dan" id="bdDel" type="button">ลบข้อมูลสายรัดทั้งหมด</button></div>`:""}
+   <p class="sm mut">สายรัดต่อได้ทีละเครื่อง และเก็บข้อมูลให้อ่านย้อนหลัง 7 วัน ซิงก์อย่างน้อยสัปดาห์ละครั้ง</p></div>
+  <details class="card"><summary>วางข้อมูลเอง</summary>
+   <p class="sm">1. เปิด<a href="${BAND_APP}" target="_blank" rel="noopener">แอพ HK50</a> ใน Chrome บน Mac แล้วเชื่อมต่อสายรัด<br>2. กด "ส่งเข้า NINJA FIT" เพื่อคัดลอกข้อมูล<br>3. กลับมาวางในช่องนี้ ระบบบันทึกให้ทันที</p>
+   <div class="field"><label for="bdIn">วางข้อมูลที่นี่ (⌘V)</label><textarea id="bdIn" rows="2" autocomplete="off" spellcheck="false"></textarea></div>
+   <p class="alert" id="bdErr" role="alert" hidden></p></details>
+  <p class="xs mut" style="margin-top:12px">ชีพจรเป็นค่าที่สายรัดวัดเป็นระยะ ใช้ดูแนวโน้ม ไม่ใช่วินิจฉัยโรค แคลอรีจากสายรัดไม่ถูกนำไปรวมกับเป้าอาหาร</p>`},
+ mount(v){
+  mountBandCard(v);
+  const box=$("#bdIn",v),err=$("#bdErr",v);
+  box.oninput=async()=>{const t=box.value;if(!t.trim())return;err.hidden=true;
+    try{readBand(t)}catch(e){err.textContent=e.message;err.hidden=false;return}
+    box.value="";box.blur();
+    try{const n=await importBand(t);toast(n?`บันทึกจากสายรัดแล้ว ${n} วัน`:"ข้อมูลล่าสุดอยู่แล้ว ไม่มีอะไรเปลี่ยน");render()}catch(e){/* Store.put already told the user */}};
+  const del=$("#bdDel",v);if(del)del.onclick=()=>confirmIn("ลบข้อมูลสายรัดทั้งหมด?","ก้าวและชีพจรใน NINJA FIT จะถูกลบถาวร ข้อมูลในสายรัดและแอพ HK50 ไม่ถูกลบ","ลบ",async()=>{for(const k of Object.keys(S.band))await Store.del("band",k);await Store.del("settings","band")});
+ }};
+
 /* in-app reminders while open */
 setInterval(()=>{if(!Store.ready())return;const n=new Date(),hm=`${pad(n.getHours())}:${pad(n.getMinutes())}`,R=rem(),shown=lget("nf.remshown",{}),dkey=today();
   for(const [k,r] of Object.entries(R)){if(!r.on)continue;let due=r.t===hm;
@@ -850,4 +1017,5 @@ route=ROUTES.has(location.hash.slice(1))?location.hash.slice(1):"dashboard";
 if(session)tickLoop();
 render();
 Store.init();
+BandSync.init();
 }
